@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isValidDate } from "@/lib/dates";
 import { getGoals, setGoals } from "@/lib/db";
 import { GOAL_LIMITS, type GoalKind, type Goals } from "@/lib/types";
 
@@ -15,7 +16,10 @@ export async function GET() {
   return NextResponse.json(toBody(await getGoals()));
 }
 
-/** Body: { goal?, proteinGoal? }, at least one. Responds with both goals. */
+/**
+ * Body: { goal?, proteinGoal?, date? }, with at least one goal. date is the user's
+ * today; when given, the new goals also apply to that day's history. Responds with both goals.
+ */
 export async function PUT(request: NextRequest) {
   const body: unknown = await request.json().catch(() => null);
   const fields = (body ?? {}) as Record<string, unknown>;
@@ -39,7 +43,10 @@ export async function PUT(request: NextRequest) {
   if (Object.keys(updates).length === 0) {
     return NextResponse.json({ error: "Send goal or proteinGoal." }, { status: 400 });
   }
+  if (fields.date !== undefined && !isValidDate(fields.date)) {
+    return NextResponse.json({ error: "date must be a valid YYYY-MM-DD date" }, { status: 400 });
+  }
 
-  await setGoals(updates);
+  await setGoals(updates, fields.date);
   return NextResponse.json(toBody(await getGoals()));
 }

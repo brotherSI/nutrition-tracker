@@ -27,6 +27,7 @@ From the design polish loop on 2026-11-07 (details in `docs/2026-11-07-design-po
   - A distinct visual identity: the summary is modelled on a nutrition-facts label, with a sage-and-basil palette and Bricolage Grotesque with Figtree.
 - **Daily calorie goal.** Edit it inline. A progress bar turns green, amber, then red, with "cal left" or "cal over".
 - **Protein goal.** A daily protein target (default 100 g), edited inline, with its own bar and "X g to go". Passing the target reads as success, not a warning.
+- **History for analytics.** Every day's goals are recorded alongside its food, and `GET /api/summary` returns week, month and year totals, averages, and how many days stayed within the calorie goal or reached the protein goal.
 - **Macro breakdown.** A stacked bar shows each macro's share of calories, with grams and percentages.
 - **Meal categories.** Pick Breakfast, Lunch, Dinner or Snack (guessed from the time of day). The log is grouped by meal with subtotals.
 - **Card-style entries.** Each card has a colour-coded macro line and a remove icon.
@@ -42,7 +43,7 @@ From the design polish loop on 2026-11-07 (details in `docs/2026-11-07-design-po
 ## Future Roadmap
 
 1. **Deploy to Vercel.** Move storage from local SQLite to a hosted database behind the same `lib/db.ts` functions, and configure `GEMINI_API_KEY`.
-2. **Food history charts.** Browse past days, with weekly and monthly charts of calories against goal and the macro split.
+2. **Analytics page.** Week, month and year views built on `GET /api/summary`: charts of calories and protein against goal and the macro split, plus browsing past days.
 3. **User preferences.** Macro targets, kcal/kJ and metric/imperial units, meal times, and accounts.
 4. **Barcode scanning.** Look up packaged foods with the phone camera.
 5. **Smaller items:**

@@ -41,7 +41,43 @@ export const GOAL_LIMITS: Record<GoalKind, { default: number; min: number; max: 
   protein: { default: 100, min: 10, max: 500 },
 };
 
-export type LogEntry = Omit<Food, "id"> & {
+type Nutrients = Pick<Food, "calories" | "protein" | "carbs" | "fat">;
+
+/** One logged day's totals, with the goals that applied that day. */
+export type DayTotals = Nutrients & {
+  date: string;
+  entries: number;
+  calorieGoal: number;
+  proteinGoal: number;
+};
+
+export const PERIODS = ["week", "month", "year"] as const;
+export type Period = (typeof PERIODS)[number];
+
+/** Totals and averages for a group of days: a whole period, or one month of a year. */
+export type PeriodStats = {
+  daysLogged: number;
+  /** Per logged day; days with nothing logged are left out, not counted as zero. */
+  average: Nutrients;
+  total: Nutrients;
+  daysWithinCalorieGoal: number;
+  daysProteinGoalReached: number;
+};
+
+export type Summary = {
+  period: Period;
+  /** First and last day of the period, YYYY-MM-DD. Weeks run Monday to Sunday. */
+  start: string;
+  end: string;
+  daysInPeriod: number;
+  stats: PeriodStats;
+  /** Every logged day in the period, oldest first. */
+  days: DayTotals[];
+  /** Year summaries only: one row per calendar month, January first. */
+  months?: (PeriodStats & { month: string })[];
+};
+
+export type LogEntry =Omit<Food, "id"> & {
   id: number;
   date: string;
   foodId: string;

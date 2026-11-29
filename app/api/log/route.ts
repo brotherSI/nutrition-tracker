@@ -1,17 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isValidDate } from "@/lib/dates";
 import { addEntries, addEntry, listEntries } from "@/lib/db";
 import { findFood } from "@/lib/foods";
 import { AI_SOURCES, MEALS, type AiSource, type Meal, type NutritionItem } from "@/lib/types";
 
 const MAX_ITEMS = 20;
 const MAX_TEXT_LENGTH = 100;
-
-function isValidDate(value: unknown): value is string {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  // Rejects dates that match the format but don't exist, such as 2026-02-31.
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().startsWith(value);
-}
 
 function isAmount(value: unknown, max: number): value is number {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max;

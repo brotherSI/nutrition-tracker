@@ -42,6 +42,7 @@ app/
   api/log/route.ts       GET a day's entries; POST a quick-add food or confirmed AI items
   api/log/[id]/route.ts  DELETE an entry
   api/goal/route.ts      GET and PUT the daily calorie and protein goals
+  api/summary/route.ts   GET week, month or year totals and averages for analytics
   api/ai/text/route.ts   POST a meal description, get a Gemini estimate
   api/ai/image/route.ts  POST a meal photo, get a Gemini estimate
 components/
@@ -67,7 +68,9 @@ lib/
   gemini.ts              Gemini client, prompt, schema, output checks, errors (server only)
   ai-client.ts           Browser helpers for the AI routes, plus photo resizing
   nutrition.ts           Client-safe helpers: totals, number formats, macros, goal status, mealForNow
-  types.ts               Food, LogEntry, Meal, MEALS, Goals and GOAL_LIMITS, AI types
+  types.ts               Food, LogEntry, Meal, MEALS, Goals and GOAL_LIMITS, summary and AI types
+  dates.ts               isValidDate, periodRange (Monday-start weeks), daysBetween; UTC date math
+  summary.ts             periodStats and summarize: daily totals into week/month/year summaries
 data/                    Local SQLite database (created at runtime, ignored by git)
 docs/                    Decision logs, named YYYY-MM-DD-topic.md
 PLAN.md                  What we built, what we improved, roadmap
@@ -83,7 +86,8 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 | `POST /api/log` (AI items) | `{ date, meal?, source: "ai-text" \| "ai-photo", items: [...] }` | 201 `{ entries }` | 400 invalid input |
 | `DELETE /api/log/[id]` | none | 204 | 400 invalid ID, 404 unknown entry |
 | `GET /api/goal` | none | 200 `{ goal, proteinGoal }` (2000 and 100 if never set) | none |
-| `PUT /api/goal` | `{ goal?, proteinGoal? }`, at least one; whole numbers, calories 500 to 10,000, protein 10 to 500 g | 200 `{ goal, proteinGoal }` | 400 invalid goal |
+| `PUT /api/goal` | `{ goal?, proteinGoal?, date? }`, at least one goal; whole numbers, calories 500 to 10,000, protein 10 to 500 g | 200 `{ goal, proteinGoal }` | 400 invalid goal or date |
+| `GET /api/summary` | `?period=week\|month\|year&date=YYYY-MM-DD` | 200 summary of the period containing `date` | 400 invalid period or date |
 | `POST /api/ai/text` | JSON `{ description }`, up to 500 characters | 200 estimate | 400 invalid input |
 | `POST /api/ai/image` | multipart form: `image` file, optional `description` note | 200 estimate | 400 invalid input, 413 over 5 MB, 415 not JPEG/PNG/WebP/HEIC/HEIF |
 
@@ -93,11 +97,14 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 **Estimates.** Both AI routes return `{ items: [...], totals: { calories, protein, carbs, fat } }`. `items` is empty when Gemini finds no food. Besides the errors above they can return 500 (key missing), 429 (rate limit), 502 (Gemini failed or returned unusable output), 503 (Gemini busy) and 504 (no answer within 90 seconds). Every error body is `{ error }` with a message written for users, which the UI shows as is.
 
+**Summaries.** `GET /api/summary` returns `{ period, start, end, daysInPeriod, stats, days, months? }`. Weeks run Monday to Sunday; months and years are calendar ones. `days` lists only days with food logged, each with its totals, entry count and that day's `calorieGoal`/`proteinGoal`. `stats` has `daysLogged`, `average` (per logged day, so empty days don't drag it down), `total`, `daysWithinCalorieGoal` and `daysProteinGoalReached`. Year summaries add `months`: the same stats for each of the 12 months. Values are rounded to one decimal.
+
 ## Database
 
 - `log_entries`: one row per serving, with `date`, `food_id`, `meal`, a snapshot of name, serving and nutrition, and `created_at`.
-- `settings`: key/value rows; `calorie_goal` and `protein_goal` hold the goals.
-- `getDb()` adds the `meal` column to older databases (old rows become snacks). The cached connection's global key carries a schema version (`calorieDbV3`); bump it when the schema changes so a running dev server re-runs setup.
+- `settings`: key/value rows; `calorie_goal` and `protein_goal` hold the current goals.
+- `day_goals`: the goals that applied on each date, so analytics judge past days by the goal of the time. Logging food records the day's goals if not yet recorded; changing a goal (the client sends `date`) overwrites that day's record. Setup backfills logged days that have none with the current goals.
+- `getDb()` adds the `meal` column to older databases (old rows become snacks). The cached connection's global key carries a schema version (`calorieDbV4`); bump it when the schema changes so a running dev server re-runs setup.
 
 ## Design system
 
@@ -110,7 +117,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 ## Conventions
 
-- **Server-only modules.** `lib/db.ts` and `lib/gemini.ts` must never be imported from a client component. Client code uses `lib/ai-client.ts`, `lib/nutrition.ts` and `lib/types.ts`.
+- **Server-only modules.** `lib/db.ts` and `lib/gemini.ts` must never be imported from a client component. Client code uses `lib/ai-client.ts`, `lib/nutrition.ts`, `lib/dates.ts`, `lib/summary.ts` and `lib/types.ts`.
 - **Log entries are snapshots.** Each row copies the name, serving and nutrition values, so editing `lib/foods.ts` doesn't change past entries.
 - **AI entries are marked by `food_id`.** They store `ai-text` or `ai-photo` there instead of a food ID, and `FoodLog` shows the "AI estimate" badge for any `food_id` starting with `ai-`.
 - **The client sends the date and meal.** "Today" is the browser's local date, so `localToday()` in `NutritionTracker.tsx` decides when a new day starts. The meal is re-guessed with `mealForNow()` on first load and when the day changes.
@@ -134,7 +141,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 ## Next Steps
 
 - **Vercel deployment.** Storage is ready for Vercel through Turso. Still to do: add a preview database so preview deploys don't write to production data.
-- **Food history charts.** Browse past days, then add weekly and monthly charts of calories against goal and the macro split.
+- **Analytics page.** The data and `GET /api/summary` are ready: build week, month and year views with charts of calories against goal, protein against goal and the macro split, and let users browse past days.
 - **User preferences.** Macro targets, units (kcal/kJ, metric/imperial), default meal times, and accounts once it's multi-user.
 - **Barcode scanning.** Scan packaged food with the camera and look it up in an open food database.
 - Also pending: edit AI items before adding, serving amounts on logged entries, custom foods, moving an entry to another meal, and automated tests.

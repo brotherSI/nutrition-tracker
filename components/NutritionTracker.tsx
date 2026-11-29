@@ -89,7 +89,7 @@ export default function NutritionTracker() {
       const response = await fetch("/api/goal", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(kind === "calories" ? { goal: next } : { proteinGoal: next }),
+        body: JSON.stringify({ [kind === "calories" ? "goal" : "proteinGoal"]: next, date: localToday() }),
       });
       const data: Partial<GoalsResponse> & { error?: string } = await response.json().catch(() => ({}));
       if (!response.ok || data.goal === undefined || data.proteinGoal === undefined) {
