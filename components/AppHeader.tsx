@@ -21,7 +21,7 @@ export default function AppHeader({ date, calories, goal }: Props) {
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:h-16 sm:px-6">
         <div className="flex items-center gap-2.5">
           <LogoMark className="h-8 w-8 text-basil" />
-          <span className="font-display text-lg font-bold tracking-tight sm:text-xl">Calorie Tracker</span>
+          <span className="font-display text-lg font-bold tracking-tight sm:text-xl">Nutrition Tracker</span>
         </div>
         {day && (
           <time dateTime={date!} className="text-sm font-medium text-muted">

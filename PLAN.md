@@ -1,8 +1,8 @@
-# Calorie Tracker plan
+# Nutrition Tracker plan
 
 ## What We Built
 
-A single-page calorie tracker with no login, built on Next.js 16, React 19, Tailwind CSS 4 and SQLite (Node's built-in `node:sqlite`).
+A single-page nutrition tracker with no login, built on Next.js 16, React 19, Tailwind CSS 4 and SQLite (Node's built-in `node:sqlite`).
 
 - **Three ways to add food:**
   - Quick add from 24 common foods

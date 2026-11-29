@@ -21,7 +21,7 @@ function foodCount(count: number): string {
   return `${count} ${count === 1 ? "food" : "foods"}`;
 }
 
-export default function CalorieTracker() {
+export default function NutritionTracker() {
   const [date, setDate] = useState<string | null>(null);
   const [entries, setEntries] = useState<LogEntry[] | null>(null);
   const [goal, setGoal] = useState<number | null>(null);

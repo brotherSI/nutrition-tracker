@@ -1,5 +1,5 @@
-import CalorieTracker from "@/components/CalorieTracker";
+import NutritionTracker from "@/components/NutritionTracker";
 
 export default function Home() {
-  return <CalorieTracker />;
+  return <NutritionTracker />;
 }

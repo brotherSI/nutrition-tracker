@@ -1,4 +1,4 @@
-# Calorie Tracker
+# Nutrition Tracker
 
 Log what you eat today and see your calories against a daily goal, with a protein, carbs and fat breakdown. Food is grouped by meal: Breakfast, Lunch, Dinner and Snack.
 
@@ -16,7 +16,7 @@ You need [Node.js](https://nodejs.org) 22.13 or newer and a free [Gemini API key
 
 ```bash
 git clone <this repository's URL>
-cd calorie-tracker
+cd nutrition-tracker
 npm install
 cp .env.example .env     # then paste your key into .env
 npm run dev

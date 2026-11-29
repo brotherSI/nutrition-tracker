@@ -1,4 +1,4 @@
-# Calorie Tracker
+# Nutrition Tracker
 
 A single-page web app for logging what you eat today. There's no login. A sticky header shows the app name and date, a summary panel shows calories against a daily goal plus a macro breakdown, and the log groups food by meal. Everything is stored in a local SQLite database.
 
@@ -37,7 +37,7 @@ The database file `data/calories.db` is created automatically on first use. Dele
 ```
 app/
   layout.tsx             Root layout, fonts and page metadata
-  page.tsx               Renders CalorieTracker
+  page.tsx               Renders NutritionTracker
   globals.css            Tailwind import, design tokens, focus ring, animations
   api/log/route.ts       GET a day's entries; POST a quick-add food or confirmed AI items
   api/log/[id]/route.ts  DELETE an entry
@@ -45,7 +45,7 @@ app/
   api/ai/text/route.ts   POST a meal description, get a Gemini estimate
   api/ai/image/route.ts  POST a meal photo, get a Gemini estimate
 components/
-  CalorieTracker.tsx     Page state: entries, goal, meal, errors, toasts; saves and reloads
+  NutritionTracker.tsx   Page state: entries, goal, meal, errors, toasts; saves and reloads
   AppHeader.tsx          Sticky bar: logo, app name, date, thin goal-progress strip
   DailySummary.tsx       Calories vs goal (bar + inline goal editing) and macro breakdown
   AddFoodPanel.tsx       Meal picker and the three tabs; inactive tabs stay mounted
@@ -113,7 +113,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 - **Server-only modules.** `lib/db.ts` and `lib/gemini.ts` must never be imported from a client component. Client code uses `lib/ai-client.ts`, `lib/nutrition.ts` and `lib/types.ts`.
 - **Log entries are snapshots.** Each row copies the name, serving and nutrition values, so editing `lib/foods.ts` doesn't change past entries.
 - **AI entries are marked by `food_id`.** They store `ai-text` or `ai-photo` there instead of a food ID, and `FoodLog` shows the "AI estimate" badge for any `food_id` starting with `ai-`.
-- **The client sends the date and meal.** "Today" is the browser's local date, so `localToday()` in `CalorieTracker.tsx` decides when a new day starts. The meal is re-guessed with `mealForNow()` on first load and when the day changes.
+- **The client sends the date and meal.** "Today" is the browser's local date, so `localToday()` in `NutritionTracker.tsx` decides when a new day starts. The meal is re-guessed with `mealForNow()` on first load and when the day changes.
 - **The server is the source of truth.** After each add or remove, the client refetches the day's entries instead of updating its list optimistically.
 - **`addItems` returns false only if nothing was saved.** If the save worked but the refresh failed, it still returns true, so the review closes and the user can't add the same items twice.
 - **Every action gets feedback.** Successes show a toast; failures show an inline error near the action. Empty meals show "Nothing yet" with an Add button that picks that meal and scrolls to the add panel.
