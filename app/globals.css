@@ -1,0 +1,76 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. Basil green is the brand colour; the goal bar uses ok, warn
+ * and over; each macro has its own food colour (beet, blueberry, walnut) so it
+ * never reads as a goal status.
+ */
+@theme {
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f2f4ee;
+  --color-surface: #ffffff;
+  --color-ink: #18231d;
+  --color-muted: #5b6760;
+  --color-faint: #8a958e;
+  --color-line: #dde2d8;
+  --color-line-soft: #ebeee7;
+
+  --color-basil: #2d6a4f;
+  --color-basil-dark: #22533d;
+  --color-basil-tint: #e4eee7;
+
+  --color-ok: #2f855a;
+  --color-warn: #d69e2e;
+  --color-over: #c53030;
+  /* Darker text versions, for contrast on white. */
+  --color-ok-ink: #276749;
+  --color-warn-ink: #8a5a00;
+
+  --color-protein: #a3405f;
+  --color-carbs: #4a63b8;
+  --color-fat: #8b5e34;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-basil);
+    outline-offset: 2px;
+  }
+
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+}
+
+@keyframes entry-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.animate-toast-in {
+  animation: toast-in 180ms ease-out;
+}
+
+.animate-entry-in {
+  animation: entry-in 220ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}

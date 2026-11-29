@@ -1,0 +1,182 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import AddFoodPanel, { type AddFoodPanelHandle } from "@/components/AddFoodPanel";
+import AppHeader from "@/components/AppHeader";
+import DailySummary from "@/components/DailySummary";
+import FoodLog from "@/components/FoodLog";
+import Toast, { type ToastMessage } from "@/components/Toast";
+import { findFood } from "@/lib/foods";
+import { mealForNow, sumTotals } from "@/lib/nutrition";
+import { MEAL_LABELS, type AiSource, type LogEntry, type Meal, type NutritionItem } from "@/lib/types";
+
+function localToday(): string {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
+function foodCount(count: number): string {
+  return `${count} ${count === 1 ? "food" : "foods"}`;
+}
+
+export default function CalorieTracker() {
+  const [date, setDate] = useState<string | null>(null);
+  const [entries, setEntries] = useState<LogEntry[] | null>(null);
+  const [goal, setGoal] = useState<number | null>(null);
+  const [meal, setMeal] = useState<Meal>("snack");
+  const [removingIds, setRemovingIds] = useState<number[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+  const latestLoad = useRef(0);
+  const loadedDate = useRef<string | null>(null);
+  const addPanel = useRef<AddFoodPanelHandle>(null);
+
+  const notify = useCallback((text: string) => setToast((current) => ({ text, id: (current?.id ?? 0) + 1 })), []);
+
+  const load = useCallback(async () => {
+    const loadId = ++latestLoad.current;
+    const today = localToday();
+    const response = await fetch(`/api/log?date=${today}`);
+    if (!response.ok) throw new Error(`Load failed with status ${response.status}`);
+    const data: { entries: LogEntry[] } = await response.json();
+    // A slower, older response must not overwrite a newer one.
+    if (loadId !== latestLoad.current) return;
+    // On first load and when a new day starts, guess the meal from the browser's clock.
+    if (loadedDate.current !== today) {
+      loadedDate.current = today;
+      setMeal(mealForNow());
+    }
+    setDate(today);
+    setEntries(data.entries);
+  }, []);
+
+  useEffect(() => {
+    const refresh = () => {
+      load().catch(() => setError("Couldn’t load today’s log. Refresh the page to try again."));
+    };
+    refresh();
+
+    // Picks up the new day when the tab is reopened after midnight.
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+  }, [load]);
+
+  useEffect(() => {
+    fetch("/api/goal")
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((data: { goal: number }) => setGoal(data.goal))
+      .catch(() => setError("Couldn’t load your calorie goal. Refresh the page to try again."));
+  }, []);
+
+  /** Saves a new goal. Returns an error message to show, or null on success. */
+  async function saveGoal(next: number): Promise<string | null> {
+    try {
+      const response = await fetch("/api/goal", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ goal: next }),
+      });
+      const data: { goal?: number; error?: string } = await response.json().catch(() => ({}));
+      if (!response.ok || data.goal === undefined) return data.error ?? "Couldn’t save your goal. Please try again.";
+      setGoal(data.goal);
+      notify("Daily goal updated.");
+      return null;
+    } catch {
+      return "Couldn’t save your goal. Check your connection and try again.";
+    }
+  }
+
+  async function addFood(foodId: string): Promise<boolean> {
+    setError(null);
+    try {
+      const response = await fetch("/api/log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ foodId, meal, date: localToday() }),
+      });
+      if (!response.ok) throw new Error(`Add failed with status ${response.status}`);
+    } catch {
+      setError("Couldn’t add that food. Please try again.");
+      return false;
+    }
+    notify(`Added ${findFood(foodId)?.name ?? "food"} to ${MEAL_LABELS[meal]}.`);
+    await load().catch(() => setError("Saved, but couldn’t refresh the log. Refresh the page to see it."));
+    return true;
+  }
+
+  /** Saves confirmed AI items. Returns false only if nothing was saved, so the review can offer a retry. */
+  async function addItems(items: NutritionItem[], source: AiSource): Promise<boolean> {
+    setError(null);
+    try {
+      const response = await fetch("/api/log", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ date: localToday(), meal, source, items }),
+      });
+      if (!response.ok) throw new Error(`Add failed with status ${response.status}`);
+    } catch {
+      return false;
+    }
+    notify(`Added ${foodCount(items.length)} to ${MEAL_LABELS[meal]}.`);
+    // The items are saved at this point; a failed refresh must not invite a duplicate retry.
+    await load().catch(() => setError("Saved, but couldn’t refresh the log. Refresh the page to see it."));
+    return true;
+  }
+
+  async function removeEntry(entry: LogEntry) {
+    setError(null);
+    setRemovingIds((ids) => [...ids, entry.id]);
+    try {
+      const response = await fetch(`/api/log/${entry.id}`, { method: "DELETE" });
+      if (!response.ok) throw new Error(`Remove failed with status ${response.status}`);
+      notify(`Removed ${entry.name}.`);
+      await load();
+    } catch {
+      setError("Couldn’t remove that entry. Please try again.");
+    } finally {
+      setRemovingIds((ids) => ids.filter((other) => other !== entry.id));
+    }
+  }
+
+  /** From an empty meal in the log: pick that meal and bring the add panel into view. */
+  function startAdding(target: Meal) {
+    setMeal(target);
+    addPanel.current?.focus();
+  }
+
+  const totals = entries ? sumTotals(entries) : null;
+
+  return (
+    <>
+      <AppHeader date={date} calories={totals?.calories ?? null} goal={goal} />
+
+      <main className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
+        <DailySummary totals={totals} goal={goal} onSaveGoal={saveGoal} />
+
+        {error && (
+          <p role="alert" className="mt-4 rounded-xl border border-over/20 bg-over/5 px-4 py-3 text-sm text-over">
+            {error}
+          </p>
+        )}
+
+        <div className="mt-6 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+          <AddFoodPanel
+            ref={addPanel}
+            meal={meal}
+            onMealChange={setMeal}
+            onQuickAdd={addFood}
+            onAddItems={addItems}
+          />
+          <FoodLog entries={entries} removingIds={removingIds} onRemove={removeEntry} onAddTo={startAdding} />
+        </div>
+      </main>
+
+      <Toast message={toast} onDismiss={() => setToast(null)} />
+    </>
+  );
+}
