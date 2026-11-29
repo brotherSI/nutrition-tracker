@@ -21,12 +21,12 @@ export default function AppHeader({ active, date = null, calories = null, goal =
 
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:h-16 sm:px-6">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5 rounded-lg">
-          <LogoMark className="h-8 w-8 shrink-0 text-basil" />
+      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:h-16 sm:gap-3 sm:px-6">
+        <Link href="/" className="flex min-w-0 items-center gap-2 rounded-lg sm:gap-2.5">
+          <LogoMark className="h-7 w-7 shrink-0 text-basil sm:h-8 sm:w-8" />
           <span className="min-w-0 leading-tight">
-            <span className="block truncate font-display text-base font-bold tracking-tight sm:text-xl">
-              Nutrition Tracker
+            <span className="block truncate font-display text-sm font-bold tracking-tight min-[400px]:text-base sm:text-xl">
+              Siya’s Nutrition Tracker
             </span>
             {date && (
               <time dateTime={date} className="block text-xs font-medium text-muted sm:hidden">
@@ -48,7 +48,7 @@ export default function AppHeader({ active, date = null, calories = null, goal =
                 key={link.key}
                 href={link.href}
                 aria-current={active === link.key ? "page" : undefined}
-                className={`rounded-full px-3 py-1 text-sm font-semibold sm:px-3.5 ${
+                className={`rounded-full px-2.5 py-1 text-[13px] font-semibold sm:px-3.5 sm:text-sm ${
                   active === link.key ? "bg-basil text-white" : "text-muted hover:text-ink"
                 }`}
               >
