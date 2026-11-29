@@ -1,6 +1,14 @@
 import { mkdirSync } from "node:fs";
 import { createClient, type Client, type Row } from "@libsql/client";
-import { GOAL_DEFAULT, type Food, type LogEntry, type Meal, type NutritionItem } from "./types";
+import {
+  GOAL_LIMITS,
+  type Food,
+  type GoalKind,
+  type Goals,
+  type LogEntry,
+  type Meal,
+  type NutritionItem,
+} from "./types";
 
 const ENTRY_COLUMNS = `id, date, food_id AS foodId, meal, name, serving_size AS servingSize,
   calories, protein, carbs, fat`;
@@ -122,17 +130,27 @@ export async function deleteEntry(id: number): Promise<boolean> {
   return result.rowsAffected > 0;
 }
 
-export async function getCalorieGoal(): Promise<number> {
+const GOAL_KEYS: Record<GoalKind, string> = { calories: "calorie_goal", protein: "protein_goal" };
+
+export async function getGoals(): Promise<Goals> {
   const db = await getDb();
-  const result = await db.execute("SELECT value FROM settings WHERE key = 'calorie_goal'");
-  return result.rows.length ? Number(result.rows[0].value) : GOAL_DEFAULT;
+  const result = await db.execute("SELECT key, value FROM settings WHERE key IN ('calorie_goal', 'protein_goal')");
+  const stored = new Map(result.rows.map((row) => [String(row.key), Number(row.value)]));
+  return {
+    calories: stored.get(GOAL_KEYS.calories) ?? GOAL_LIMITS.calories.default,
+    protein: stored.get(GOAL_KEYS.protein) ?? GOAL_LIMITS.protein.default,
+  };
 }
 
-export async function setCalorieGoal(goal: number): Promise<void> {
+/** Saves the goals given, leaving the others unchanged. */
+export async function setGoals(goals: Partial<Goals>): Promise<void> {
   const db = await getDb();
-  await db.execute({
-    sql: `INSERT INTO settings (key, value) VALUES ('calorie_goal', ?)
-          ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
-    args: [String(goal)],
-  });
+  await db.batch(
+    (Object.entries(goals) as [GoalKind, number][]).map(([kind, value]) => ({
+      sql: `INSERT INTO settings (key, value) VALUES (?, ?)
+            ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+      args: [GOAL_KEYS[kind], String(value)],
+    })),
+    "write",
+  );
 }

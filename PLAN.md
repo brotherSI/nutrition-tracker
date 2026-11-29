@@ -26,6 +26,7 @@ From the design polish loop on 2026-11-07 (details in `docs/2026-11-07-design-po
   - A sticky header with a logo, the app name, today's date and a goal-progress strip.
   - A distinct visual identity: the summary is modelled on a nutrition-facts label, with a sage-and-basil palette and Bricolage Grotesque with Figtree.
 - **Daily calorie goal.** Edit it inline. A progress bar turns green, amber, then red, with "cal left" or "cal over".
+- **Protein goal.** A daily protein target (default 100 g), edited inline, with its own bar and "X g to go". Passing the target reads as success, not a warning.
 - **Macro breakdown.** A stacked bar shows each macro's share of calories, with grams and percentages.
 - **Meal categories.** Pick Breakfast, Lunch, Dinner or Snack (guessed from the time of day). The log is grouped by meal with subtotals.
 - **Card-style entries.** Each card has a colour-coded macro line and a remove icon.

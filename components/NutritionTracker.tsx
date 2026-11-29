@@ -8,7 +8,17 @@ import FoodLog from "@/components/FoodLog";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import { findFood } from "@/lib/foods";
 import { mealForNow, sumTotals } from "@/lib/nutrition";
-import { MEAL_LABELS, type AiSource, type LogEntry, type Meal, type NutritionItem } from "@/lib/types";
+import {
+  MEAL_LABELS,
+  type AiSource,
+  type GoalKind,
+  type Goals,
+  type LogEntry,
+  type Meal,
+  type NutritionItem,
+} from "@/lib/types";
+
+type GoalsResponse = { goal: number; proteinGoal: number };
 
 function localToday(): string {
   const now = new Date();
@@ -24,7 +34,7 @@ function foodCount(count: number): string {
 export default function NutritionTracker() {
   const [date, setDate] = useState<string | null>(null);
   const [entries, setEntries] = useState<LogEntry[] | null>(null);
-  const [goal, setGoal] = useState<number | null>(null);
+  const [goals, setGoals] = useState<Goals | null>(null);
   const [meal, setMeal] = useState<Meal>("snack");
   const [removingIds, setRemovingIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -69,22 +79,24 @@ export default function NutritionTracker() {
   useEffect(() => {
     fetch("/api/goal")
       .then((response) => (response.ok ? response.json() : Promise.reject()))
-      .then((data: { goal: number }) => setGoal(data.goal))
-      .catch(() => setError("Couldn’t load your calorie goal. Refresh the page to try again."));
+      .then((data: GoalsResponse) => setGoals({ calories: data.goal, protein: data.proteinGoal }))
+      .catch(() => setError("Couldn’t load your daily goals. Refresh the page to try again."));
   }, []);
 
-  /** Saves a new goal. Returns an error message to show, or null on success. */
-  async function saveGoal(next: number): Promise<string | null> {
+  /** Saves one goal. Returns an error message to show, or null on success. */
+  async function saveGoal(kind: GoalKind, next: number): Promise<string | null> {
     try {
       const response = await fetch("/api/goal", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ goal: next }),
+        body: JSON.stringify(kind === "calories" ? { goal: next } : { proteinGoal: next }),
       });
-      const data: { goal?: number; error?: string } = await response.json().catch(() => ({}));
-      if (!response.ok || data.goal === undefined) return data.error ?? "Couldn’t save your goal. Please try again.";
-      setGoal(data.goal);
-      notify("Daily goal updated.");
+      const data: Partial<GoalsResponse> & { error?: string } = await response.json().catch(() => ({}));
+      if (!response.ok || data.goal === undefined || data.proteinGoal === undefined) {
+        return data.error ?? "Couldn’t save your goal. Please try again.";
+      }
+      setGoals({ calories: data.goal, protein: data.proteinGoal });
+      notify(kind === "calories" ? "Calorie goal updated." : "Protein goal updated.");
       return null;
     } catch {
       return "Couldn’t save your goal. Check your connection and try again.";
@@ -153,10 +165,10 @@ export default function NutritionTracker() {
 
   return (
     <>
-      <AppHeader date={date} calories={totals?.calories ?? null} goal={goal} />
+      <AppHeader date={date} calories={totals?.calories ?? null} goal={goals?.calories ?? null} />
 
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
-        <DailySummary totals={totals} goal={goal} onSaveGoal={saveGoal} />
+        <DailySummary totals={totals} goals={goals} onSaveGoal={saveGoal} />
 
         {error && (
           <p role="alert" className="mt-4 rounded-xl border border-over/20 bg-over/5 px-4 py-3 text-sm text-over">

@@ -1,6 +1,6 @@
 # Nutrition Tracker
 
-A single-page web app for logging what you eat today. There's no login. A sticky header shows the app name and date, a summary panel shows calories against a daily goal plus a macro breakdown, and the log groups food by meal. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
+A single-page web app for logging what you eat today. There's no login. A sticky header shows the app name and date, a summary panel shows calories and protein against daily goals plus a macro breakdown, and the log groups food by meal. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
 
 There are three ways to add food, shown as tabs. Each adds to the meal picked above the tabs (Breakfast, Lunch, Dinner or Snack), which defaults to a guess from the time of day:
 
@@ -21,7 +21,7 @@ npm run lint
 npm run build    # production build; start it with: npm start
 ```
 
-Without `TURSO_DATABASE_URL`, the database file `data/calories.db` is created automatically on first use. Delete it to reset the log and goal. AI lookups need `GEMINI_API_KEY` in `.env`.
+Without `TURSO_DATABASE_URL`, the database file `data/calories.db` is created automatically on first use. Delete it to reset the log and goals. AI lookups need `GEMINI_API_KEY` in `.env`.
 
 ## Tech stack
 
@@ -41,13 +41,13 @@ app/
   globals.css            Tailwind import, design tokens, focus ring, animations
   api/log/route.ts       GET a day's entries; POST a quick-add food or confirmed AI items
   api/log/[id]/route.ts  DELETE an entry
-  api/goal/route.ts      GET and PUT the daily calorie goal
+  api/goal/route.ts      GET and PUT the daily calorie and protein goals
   api/ai/text/route.ts   POST a meal description, get a Gemini estimate
   api/ai/image/route.ts  POST a meal photo, get a Gemini estimate
 components/
-  NutritionTracker.tsx   Page state: entries, goal, meal, errors, toasts; saves and reloads
+  NutritionTracker.tsx   Page state: entries, goals, meal, errors, toasts; saves and reloads
   AppHeader.tsx          Sticky bar: logo, app name, date, thin goal-progress strip
-  DailySummary.tsx       Calories vs goal (bar + inline goal editing) and macro breakdown
+  DailySummary.tsx       Calorie and protein goals (bars + inline goal editing) and macro breakdown
   AddFoodPanel.tsx       Meal picker and the three tabs; inactive tabs stay mounted
   FoodSearch.tsx         Quick add: search box and food list with per-row add state
   DescribeMeal.tsx       Describe: text box, lookup, review
@@ -67,7 +67,7 @@ lib/
   gemini.ts              Gemini client, prompt, schema, output checks, errors (server only)
   ai-client.ts           Browser helpers for the AI routes, plus photo resizing
   nutrition.ts           Client-safe helpers: totals, number formats, macros, goal status, mealForNow
-  types.ts               Food, LogEntry, Meal, MEALS, goal limits, AI types
+  types.ts               Food, LogEntry, Meal, MEALS, Goals and GOAL_LIMITS, AI types
 data/                    Local SQLite database (created at runtime, ignored by git)
 docs/                    Decision logs, named YYYY-MM-DD-topic.md
 PLAN.md                  What we built, what we improved, roadmap
@@ -82,8 +82,8 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 | `POST /api/log` (quick add) | `{ date, meal?, foodId }` | 201 `{ entry }` | 400 invalid input, 404 unknown food |
 | `POST /api/log` (AI items) | `{ date, meal?, source: "ai-text" \| "ai-photo", items: [...] }` | 201 `{ entries }` | 400 invalid input |
 | `DELETE /api/log/[id]` | none | 204 | 400 invalid ID, 404 unknown entry |
-| `GET /api/goal` | none | 200 `{ goal }` (2000 if never set) | none |
-| `PUT /api/goal` | `{ goal }`, whole number 500 to 10,000 | 200 `{ goal }` | 400 invalid goal |
+| `GET /api/goal` | none | 200 `{ goal, proteinGoal }` (2000 and 100 if never set) | none |
+| `PUT /api/goal` | `{ goal?, proteinGoal? }`, at least one; whole numbers, calories 500 to 10,000, protein 10 to 500 g | 200 `{ goal, proteinGoal }` | 400 invalid goal |
 | `POST /api/ai/text` | JSON `{ description }`, up to 500 characters | 200 estimate | 400 invalid input |
 | `POST /api/ai/image` | multipart form: `image` file, optional `description` note | 200 estimate | 400 invalid input, 413 over 5 MB, 415 not JPEG/PNG/WebP/HEIC/HEIF |
 
@@ -96,13 +96,13 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 ## Database
 
 - `log_entries`: one row per serving, with `date`, `food_id`, `meal`, a snapshot of name, serving and nutrition, and `created_at`.
-- `settings`: key/value rows; `calorie_goal` holds the goal.
+- `settings`: key/value rows; `calorie_goal` and `protein_goal` hold the goals.
 - `getDb()` adds the `meal` column to older databases (old rows become snacks). The cached connection's global key carries a schema version (`calorieDbV3`); bump it when the schema changes so a running dev server re-runs setup.
 
 ## Design system
 
 - **Look:** the summary is modelled on a nutrition-facts label: a heavy 6 px rule under "Calories today", a lighter 3 px rule under "Macros". This is the one bold element; keep everything else quiet.
-- **Colours** are tokens in `app/globals.css`: paper background, white surfaces, basil green for actions. The goal bar uses `ok`/`warn`/`over` (green under 90% of goal, amber to 100%, red above). Macros use their own food colours (protein beet, carbs blueberry, fat walnut) so they never read as a goal status. Use the `*-ink` text tokens for status text on white.
+- **Colours** are tokens in `app/globals.css`: paper background, white surfaces, basil green for actions. The goal bar uses `ok`/`warn`/`over` (green under 90% of goal, amber to 100%, red above). Macros use their own food colours (protein beet, carbs blueberry, fat walnut) so they never read as a goal status. Protein is a target to reach, not a limit: its bar always fills in the protein colour and shows "X g to go", then "Goal reached" in `ok-ink`. Use the `*-ink` text tokens for status text on white.
 - **Type:** `font-display` (Bricolage Grotesque) for headings and big numbers, the default sans (Figtree) elsewhere. Use `tabular-nums` for figures. No all-caps labels.
 - **Numbers** go through `formatCalories`/`formatGrams` in `lib/nutrition.ts`, which use a fixed `en-US` locale so server and browser renders match.
 - **Motion:** only in answer to an action (toast, new entry, bar width). `prefers-reduced-motion` turns it off.

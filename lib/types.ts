@@ -31,10 +31,15 @@ export const MEAL_LABELS: Record<Meal, string> = {
   snack: "Snack",
 };
 
-/** Daily calorie goal: the default, and the range the API accepts. */
-export const GOAL_DEFAULT = 2000;
-export const GOAL_MIN = 500;
-export const GOAL_MAX = 10_000;
+/** Daily goals: calories are a limit to stay under, protein a target to reach. */
+export type Goals = { calories: number; protein: number };
+export type GoalKind = keyof Goals;
+
+/** Each goal's default, and the whole-number range the API accepts. */
+export const GOAL_LIMITS: Record<GoalKind, { default: number; min: number; max: number }> = {
+  calories: { default: 2000, min: 500, max: 10_000 },
+  protein: { default: 100, min: 10, max: 500 },
+};
 
 export type LogEntry = Omit<Food, "id"> & {
   id: number;
