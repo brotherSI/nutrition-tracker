@@ -10,6 +10,8 @@ There are three ways to add food:
 
 AI estimates are always shown for review first, so you can untick anything you didn't eat before it's saved.
 
+The **Trends** page looks back over a week, month or year: average calories and protein, how many days you stayed within your calorie goal or reached your protein goal, charts of each day against your goal, and your macro split.
+
 ## Getting started
 
 You need [Node.js](https://nodejs.org) 22.13 or newer and a free [Gemini API key](https://aistudio.google.com/apikey).

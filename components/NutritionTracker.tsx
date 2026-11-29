@@ -6,6 +6,7 @@ import AppHeader from "@/components/AppHeader";
 import DailySummary from "@/components/DailySummary";
 import FoodLog from "@/components/FoodLog";
 import Toast, { type ToastMessage } from "@/components/Toast";
+import { localToday } from "@/lib/dates";
 import { findFood } from "@/lib/foods";
 import { mealForNow, sumTotals } from "@/lib/nutrition";
 import {
@@ -19,13 +20,6 @@ import {
 } from "@/lib/types";
 
 type GoalsResponse = { goal: number; proteinGoal: number };
-
-function localToday(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${now.getFullYear()}-${month}-${day}`;
-}
 
 function foodCount(count: number): string {
   return `${count} ${count === 1 ? "food" : "foods"}`;
@@ -165,7 +159,7 @@ export default function NutritionTracker() {
 
   return (
     <>
-      <AppHeader date={date} calories={totals?.calories ?? null} goal={goals?.calories ?? null} />
+      <AppHeader active="today" date={date} calories={totals?.calories ?? null} goal={goals?.calories ?? null} />
 
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
         <DailySummary totals={totals} goals={goals} onSaveGoal={saveGoal} />

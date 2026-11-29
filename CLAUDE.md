@@ -1,6 +1,6 @@
 # Nutrition Tracker
 
-A single-page web app for logging what you eat today. There's no login. A sticky header shows the app name and date, a summary panel shows calories and protein against daily goals plus a macro breakdown, and the log groups food by meal. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
+A web app for logging what you eat today, with a Trends page for looking back. There's no login. A sticky header shows the app name, the date and a Today / Trends switch. On Today, a summary panel shows calories and protein against daily goals plus a macro breakdown, and the log groups food by meal. Trends shows a week, month or year: average calories and protein, days within goal, column charts against the goal line, the macro split and a table of the numbers. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
 
 There are three ways to add food, shown as tabs. Each adds to the meal picked above the tabs (Breakfast, Lunch, Dinner or Snack), which defaults to a guess from the time of day:
 
@@ -37,7 +37,8 @@ Without `TURSO_DATABASE_URL`, the database file `data/calories.db` is created au
 ```
 app/
   layout.tsx             Root layout, fonts and page metadata
-  page.tsx               Renders NutritionTracker
+  page.tsx               Today: renders NutritionTracker
+  trends/page.tsx        Trends: renders Trends
   globals.css            Tailwind import, design tokens, focus ring, animations
   api/log/route.ts       GET a day's entries; POST a quick-add food or confirmed AI items
   api/log/[id]/route.ts  DELETE an entry
@@ -47,7 +48,9 @@ app/
   api/ai/image/route.ts  POST a meal photo, get a Gemini estimate
 components/
   NutritionTracker.tsx   Page state: entries, goals, meal, errors, toasts; saves and reloads
-  AppHeader.tsx          Sticky bar: logo, app name, date, thin goal-progress strip
+  AppHeader.tsx          Sticky bar: logo, app name, date, Today/Trends nav, thin goal-progress strip
+  Trends.tsx             Trends page: period switch and stepping, stat tiles, charts, macro split, table
+  ColumnChart.tsx        Columns with a stepped goal line, gridlines and hover/focus tooltips
   DailySummary.tsx       Calorie and protein goals (bars + inline goal editing) and macro breakdown
   AddFoodPanel.tsx       Meal picker and the three tabs; inactive tabs stay mounted
   FoodSearch.tsx         Quick add: search box and food list with per-row add state
@@ -69,7 +72,7 @@ lib/
   ai-client.ts           Browser helpers for the AI routes, plus photo resizing
   nutrition.ts           Client-safe helpers: totals, number formats, macros, goal status, mealForNow
   types.ts               Food, LogEntry, Meal, MEALS, Goals and GOAL_LIMITS, summary and AI types
-  dates.ts               isValidDate, periodRange (Monday-start weeks), daysBetween; UTC date math
+  dates.ts               Date validation, period ranges (Monday-start weeks) and stepping, localToday, displayDate
   summary.ts             periodStats and summarize: daily totals into week/month/year summaries
 data/                    Local SQLite database (created at runtime, ignored by git)
 docs/                    Decision logs, named YYYY-MM-DD-topic.md
@@ -114,13 +117,14 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 - **Numbers** go through `formatCalories`/`formatGrams` in `lib/nutrition.ts`, which use a fixed `en-US` locale so server and browser renders match.
 - **Motion:** only in answer to an action (toast, new entry, bar width). `prefers-reduced-motion` turns it off.
 - **Layout:** one column on phones (summary, add, log); from `lg` the add panel and log sit side by side, and the add panel is sticky.
+- **Charts (Trends):** columns at most 24 px wide with 4 px rounded tops, hairline solid gridlines, and the goal as a 2 px ink line that steps where the goal changed. Calorie columns are `ok` within goal, `over` above it; position against the goal line is the second cue, so colour is never the only one. Protein columns use the protein colour. Days with nothing logged stay as empty slots. Every column has a hover/focus tooltip and the numbers table repeats all values. Big stat figures use proportional digits; table columns use `tabular-nums`. The macro colours passed the dataviz palette validator (which is why fat is `#9a5b22`).
 
 ## Conventions
 
 - **Server-only modules.** `lib/db.ts` and `lib/gemini.ts` must never be imported from a client component. Client code uses `lib/ai-client.ts`, `lib/nutrition.ts`, `lib/dates.ts`, `lib/summary.ts` and `lib/types.ts`.
 - **Log entries are snapshots.** Each row copies the name, serving and nutrition values, so editing `lib/foods.ts` doesn't change past entries.
 - **AI entries are marked by `food_id`.** They store `ai-text` or `ai-photo` there instead of a food ID, and `FoodLog` shows the "AI estimate" badge for any `food_id` starting with `ai-`.
-- **The client sends the date and meal.** "Today" is the browser's local date, so `localToday()` in `NutritionTracker.tsx` decides when a new day starts. The meal is re-guessed with `mealForNow()` on first load and when the day changes.
+- **The client sends the date and meal.** "Today" is the browser's local date, so `localToday()` in `lib/dates.ts` decides when a new day starts, on Today and on Trends. The meal is re-guessed with `mealForNow()` on first load and when the day changes.
 - **The server is the source of truth.** After each add or remove, the client refetches the day's entries instead of updating its list optimistically.
 - **`addItems` returns false only if nothing was saved.** If the save worked but the refresh failed, it still returns true, so the review closes and the user can't add the same items twice.
 - **Every action gets feedback.** Successes show a toast; failures show an inline error near the action. Empty meals show "Nothing yet" with an Add button that picks that meal and scrolls to the add panel.
@@ -141,7 +145,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 ## Next Steps
 
 - **Vercel deployment.** Storage is ready for Vercel through Turso. Still to do: add a preview database so preview deploys don't write to production data.
-- **Analytics page.** The data and `GET /api/summary` are ready: build week, month and year views with charts of calories against goal, protein against goal and the macro split, and let users browse past days.
+- **Past days.** Trends shows totals; next, let users open a past day's full log from a chart column and edit it.
 - **User preferences.** Macro targets, units (kcal/kJ, metric/imperial), default meal times, and accounts once it's multi-user.
 - **Barcode scanning.** Scan packaged food with the camera and look it up in an open food database.
 - Also pending: edit AI items before adding, serving amounts on logged entries, custom foods, moving an entry to another meal, and automated tests.

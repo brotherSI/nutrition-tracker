@@ -30,7 +30,8 @@
 
   --color-protein: #a3405f;
   --color-carbs: #4a63b8;
-  --color-fat: #8b5e34;
+  /* Walnut, a little richer than plain brown so it doesn't read as gray in charts. */
+  --color-fat: #9a5b22;
 }
 
 @layer base {
