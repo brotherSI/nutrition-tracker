@@ -1,4 +1,4 @@
-# Siya’s Nutrition Tracker
+# Nutrition Tracker
 
 A web app for logging what you eat today, with a Trends page for looking back. There's no login. A sticky header shows the app name, the date and a Today / Trends switch. On Today, a summary panel shows calories and protein against daily goals plus a macro breakdown, and the log groups food by meal. Trends shows a week, month or year: average calories and protein, days within goal, column charts against the goal line, the macro split and a table of the numbers. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
 

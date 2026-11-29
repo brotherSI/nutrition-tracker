@@ -1,4 +1,4 @@
-# Siya’s Nutrition Tracker
+# Nutrition Tracker
 
 Log what you eat today and see your calories and protein against daily goals, with a protein, carbs and fat breakdown. Food is grouped by meal: Breakfast, Lunch, Dinner and Snack.
 

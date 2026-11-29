@@ -1,4 +1,4 @@
-# Siya’s Nutrition Tracker plan
+# Nutrition Tracker plan
 
 ## What We Built
 
