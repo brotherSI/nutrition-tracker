@@ -3,7 +3,7 @@ import { getCalorieGoal, setCalorieGoal } from "@/lib/db";
 import { GOAL_MAX, GOAL_MIN } from "@/lib/types";
 
 export async function GET() {
-  return NextResponse.json({ goal: getCalorieGoal() });
+  return NextResponse.json({ goal: await getCalorieGoal() });
 }
 
 export async function PUT(request: NextRequest) {
@@ -17,6 +17,6 @@ export async function PUT(request: NextRequest) {
     );
   }
 
-  setCalorieGoal(goal);
+  await setCalorieGoal(goal);
   return NextResponse.json({ goal });
 }

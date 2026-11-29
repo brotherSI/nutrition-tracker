@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
   if (!isValidDate(date)) {
     return NextResponse.json({ error: "date must be a valid YYYY-MM-DD date" }, { status: 400 });
   }
-  return NextResponse.json({ entries: listEntries(date) });
+  return NextResponse.json({ entries: await listEntries(date) });
 }
 
 /**
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    return NextResponse.json({ entries: addEntries(date, meal as Meal, source as AiSource, parsed) }, { status: 201 });
+    return NextResponse.json({ entries: await addEntries(date, meal as Meal, source as AiSource, parsed) }, { status: 201 });
   }
 
   if (typeof foodId !== "string") {
@@ -81,5 +81,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Food not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ entry: addEntry(date, meal as Meal, food) }, { status: 201 });
+  return NextResponse.json({ entry: await addEntry(date, meal as Meal, food) }, { status: 201 });
 }

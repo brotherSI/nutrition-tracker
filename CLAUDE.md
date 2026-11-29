@@ -1,6 +1,6 @@
 # Nutrition Tracker
 
-A single-page web app for logging what you eat today. There's no login. A sticky header shows the app name and date, a summary panel shows calories against a daily goal plus a macro breakdown, and the log groups food by meal. Everything is stored in a local SQLite database.
+A single-page web app for logging what you eat today. There's no login. A sticky header shows the app name and date, a summary panel shows calories against a daily goal plus a macro breakdown, and the log groups food by meal. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
 
 There are three ways to add food, shown as tabs. Each adds to the meal picked above the tabs (Breakfast, Lunch, Dinner or Snack), which defaults to a guess from the time of day:
 
@@ -12,7 +12,7 @@ Describe and Photo both show a review list first. Every food is ticked by defaul
 
 ## Running it
 
-Requires Node.js 22.13 or newer, because the app uses the built-in `node:sqlite` module. It's been tested on Node 24.19.
+Requires Node.js 22.13 or newer. It's been tested on Node 24.19.
 
 ```bash
 npm install
@@ -21,7 +21,7 @@ npm run lint
 npm run build    # production build; start it with: npm start
 ```
 
-The database file `data/calories.db` is created automatically on first use. Delete it to reset the log and goal. AI lookups need `GEMINI_API_KEY` in `.env`.
+Without `TURSO_DATABASE_URL`, the database file `data/calories.db` is created automatically on first use. Delete it to reset the log and goal. AI lookups need `GEMINI_API_KEY` in `.env`.
 
 ## Tech stack
 
@@ -29,7 +29,7 @@ The database file `data/calories.db` is created automatically on first use. Dele
 - TypeScript
 - Tailwind CSS 4, with design tokens in `app/globals.css`
 - Fonts through `next/font/google`: Bricolage Grotesque (headings, numbers) and Figtree (body)
-- SQLite through Node's built-in `node:sqlite`, with no database dependency to install
+- SQLite through `@libsql/client`: a local file, or Turso when `TURSO_DATABASE_URL` is set
 - Google Gemini (`gemini-3.5-flash-lite`) through the `@google/genai` SDK for AI nutrition estimates
 
 ## Folder structure
@@ -63,12 +63,12 @@ components/
   useAiLookup.ts         Hook for one lookup at a time: loading, result, error, cancel
 lib/
   foods.ts               The built-in food list and findFood()
-  db.ts                  SQLite connection, schema, migration and queries (server only)
+  db.ts                  libSQL connection (file or Turso), schema, migration, async queries (server only)
   gemini.ts              Gemini client, prompt, schema, output checks, errors (server only)
   ai-client.ts           Browser helpers for the AI routes, plus photo resizing
   nutrition.ts           Client-safe helpers: totals, number formats, macros, goal status, mealForNow
   types.ts               Food, LogEntry, Meal, MEALS, goal limits, AI types
-data/                    SQLite database (created at runtime, ignored by git)
+data/                    Local SQLite database (created at runtime, ignored by git)
 docs/                    Decision logs, named YYYY-MM-DD-topic.md
 PLAN.md                  What we built, what we improved, roadmap
 AGENTS.md                Generated and re-added by `next dev`; not hand-written
@@ -97,7 +97,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 - `log_entries`: one row per serving, with `date`, `food_id`, `meal`, a snapshot of name, serving and nutrition, and `created_at`.
 - `settings`: key/value rows; `calorie_goal` holds the goal.
-- `getDb()` adds the `meal` column to older databases (old rows become snacks). The cached connection's global key carries a schema version (`calorieDbV2`); bump it when the schema changes so a running dev server re-runs setup.
+- `getDb()` adds the `meal` column to older databases (old rows become snacks). The cached connection's global key carries a schema version (`calorieDbV3`); bump it when the schema changes so a running dev server re-runs setup.
 
 ## Design system
 
@@ -129,9 +129,11 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 `.env` holds `GEMINI_API_KEY`, which is read only by `lib/gemini.ts`. The file is ignored by git, so keep the real key there and don't commit it. Restart `npm run dev` after changing the key.
 
+`TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`, read only by `lib/db.ts`, point at a hosted Turso database. They're optional locally and required on Vercel, whose filesystem is read-only; without them the log and goal routes fail there with 500. On Vercel, set all three in Project Settings → Environment Variables and redeploy.
+
 ## Next Steps
 
-- **Deploy to Vercel.** SQLite on local disk won't persist on serverless, so move storage to a hosted database (Turso, Neon or Vercel Postgres) behind the same `lib/db.ts` functions, and set `GEMINI_API_KEY` in the project settings.
+- **Vercel deployment.** Storage is ready for Vercel through Turso. Still to do: add a preview database so preview deploys don't write to production data.
 - **Food history charts.** Browse past days, then add weekly and monthly charts of calories against goal and the macro split.
 - **User preferences.** Macro targets, units (kcal/kJ, metric/imperial), default meal times, and accounts once it's multi-user.
 - **Barcode scanning.** Scan packaged food with the camera and look it up in an open food database.

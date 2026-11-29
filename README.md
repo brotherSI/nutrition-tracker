@@ -26,6 +26,14 @@ Open http://localhost:3000.
 
 Your log is saved in a local SQLite file, `data/calories.db`, created on first use. Delete it to start fresh. Quick add works without a Gemini key; Describe and Photo need one.
 
+## Deploying to Vercel
+
+Vercel can't keep a local database file, so the deployed app stores its log in [Turso](https://turso.tech) (hosted SQLite, with a free plan).
+
+1. Create a Turso database, then copy its URL (`libsql://…`) and create an auth token.
+2. In your Vercel project, open **Settings → Environment Variables** and add `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and `GEMINI_API_KEY`.
+3. Redeploy. The tables are created on the first request.
+
 ## Scripts
 
 | Command | What it does |
@@ -37,7 +45,7 @@ Your log is saved in a local SQLite file, `data/calories.db`, created on first u
 
 ## Built with
 
-Next.js 16, React 19, TypeScript, Tailwind CSS 4, SQLite (Node's built-in `node:sqlite`) and the Google Gemini API.
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, SQLite (libSQL locally, Turso when deployed) and the Google Gemini API.
 
 ## More
 

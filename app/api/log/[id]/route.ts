@@ -9,7 +9,7 @@ export async function DELETE(
   if (!/^\d+$/.test(id)) {
     return NextResponse.json({ error: "id must be a positive integer" }, { status: 400 });
   }
-  if (!deleteEntry(Number(id))) {
+  if (!(await deleteEntry(Number(id)))) {
     return NextResponse.json({ error: "Entry not found" }, { status: 404 });
   }
   return new NextResponse(null, { status: 204 });
