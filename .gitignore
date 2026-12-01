@@ -46,3 +46,7 @@ desktop.ini
 .vscode/
 .idea/
 *.swp
+
+.vercel
+.env*
+!.env.example
