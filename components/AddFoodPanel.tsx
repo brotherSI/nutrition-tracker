@@ -81,7 +81,7 @@ export default function AddFoodPanel({ ref, meal, onMealChange, onQuickAdd, onAd
                   onChange={() => onMealChange(option)}
                   className="peer sr-only"
                 />
-                <span className="block cursor-pointer rounded-lg border border-line px-1 py-2 text-center text-sm font-medium text-muted transition-colors peer-checked:border-basil peer-checked:bg-basil-tint peer-checked:text-basil-dark peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-basil hover:text-ink">
+                <span className="block cursor-pointer rounded-lg border border-line px-1 py-2 text-center text-sm font-medium text-muted transition-colors peer-checked:border-basil peer-checked:bg-basil-tint peer-checked:text-basil-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-basil hover:text-ink">
                   {MEAL_LABELS[option]}
                 </span>
               </label>
@@ -105,7 +105,7 @@ export default function AddFoodPanel({ ref, meal, onMealChange, onQuickAdd, onAd
               onClick={() => setActive(tab.id)}
               onKeyDown={(event) => onTabKeyDown(event, index)}
               className={`-mb-px flex flex-1 items-center justify-center gap-2 border-b-2 px-2 py-3 text-sm font-semibold transition-colors ${
-                active === tab.id ? "border-basil text-basil-dark" : "border-transparent text-muted hover:text-ink"
+                active === tab.id ? "border-basil text-basil-ink" : "border-transparent text-muted hover:text-ink"
               }`}
             >
               <tab.Icon className="h-4 w-4" />

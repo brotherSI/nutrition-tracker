@@ -51,7 +51,7 @@ function FoodRow({ food, mealLabel, onAdd }: { food: Food; mealLabel: string; on
         className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-60 ${
           state === "added"
             ? "border-basil bg-basil text-white"
-            : "border-basil/40 text-basil hover:border-basil hover:bg-basil hover:text-white"
+            : "border-basil/40 text-basil-ink hover:border-basil hover:bg-basil hover:text-white"
         }`}
       >
         {state === "added" ? <CheckIcon className="h-4 w-4" strokeWidth={2.5} /> : <PlusIcon className="h-4 w-4" strokeWidth={2.5} />}

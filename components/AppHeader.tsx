@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/icons";
+import ThemeToggle from "@/components/ThemeToggle";
 import { displayDate } from "@/lib/dates";
 import { STATUS_BAR, goalStatus } from "@/lib/nutrition";
 
@@ -36,7 +37,7 @@ export default function AppHeader({ active, date = null, calories = null, goal =
           </span>
         </Link>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4">
           {date && (
             <time dateTime={date} className="hidden text-sm font-medium text-muted sm:inline">
               {displayDate(date, { weekday: "long", day: "numeric", month: "long" })}
@@ -56,6 +57,7 @@ export default function AppHeader({ active, date = null, calories = null, goal =
               </Link>
             ))}
           </nav>
+          <ThemeToggle />
         </div>
       </div>
 

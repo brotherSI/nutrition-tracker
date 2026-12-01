@@ -32,11 +32,47 @@
   --color-carbs: #4a63b8;
   /* Walnut, a little richer than plain brown so it doesn't read as gray in charts. */
   --color-fat: #9a5b22;
+
+  /* Basil for text and icons on surfaces (buttons keep --color-basil behind white text). */
+  --color-basil-ink: #22533d;
+}
+
+/*
+ * Dark mode: the same roles, re-stepped for a dark surface. It's set on
+ * <html data-theme="dark"> by app/layout.tsx and ThemeToggle. Status and macro
+ * colours are lighter so they keep their contrast; basil stays dark enough for
+ * white button text.
+ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-paper: #111713;
+  --color-surface: #1a221d;
+  --color-ink: #e5ebe6;
+  --color-muted: #a2aea6;
+  --color-faint: #78847c;
+  --color-line: #2e3933;
+  --color-line-soft: #242d27;
+
+  --color-basil: #367b5a;
+  --color-basil-dark: #2d6a4f;
+  --color-basil-tint: #1e3529;
+  --color-basil-ink: #8fd1ac;
+
+  --color-ok: #3fa56f;
+  --color-warn: #d9a43a;
+  --color-over: #ef6b6b;
+  --color-ok-ink: #7ccc9c;
+  --color-warn-ink: #e8bb5c;
+
+  --color-protein: #e07a99;
+  --color-carbs: #8397e3;
+  --color-fat: #cc8b4f;
 }
 
 @layer base {
   :focus-visible {
-    outline: 2px solid var(--color-basil);
+    outline: 2px solid var(--color-basil-ink);
     outline-offset: 2px;
   }
 

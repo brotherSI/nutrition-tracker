@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import AddFoodPanel, { type AddFoodPanelHandle } from "@/components/AddFoodPanel";
 import AppHeader from "@/components/AppHeader";
+import Celebration, { type CelebrationMessage } from "@/components/Celebration";
 import DailySummary from "@/components/DailySummary";
 import FoodLog from "@/components/FoodLog";
 import Toast, { type ToastMessage } from "@/components/Toast";
 import { localToday } from "@/lib/dates";
 import { findFood } from "@/lib/foods";
 import { mealForNow, sumTotals } from "@/lib/nutrition";
+import { STREAK_MILESTONES } from "@/lib/streaks";
 import {
   MEAL_LABELS,
   type AiSource,
@@ -17,9 +19,24 @@ import {
   type LogEntry,
   type Meal,
   type NutritionItem,
+  type Streak,
 } from "@/lib/types";
 
 type GoalsResponse = { goal: number; proteinGoal: number };
+
+/**
+ * Records that a milestone was celebrated, so a reload or removing and re-adding
+ * food doesn't repeat it. Returns false if it was already celebrated.
+ */
+function markCelebrated(key: string): boolean {
+  try {
+    if (localStorage.getItem("streak-celebrated") === key) return false;
+    localStorage.setItem("streak-celebrated", key);
+  } catch {
+    // Storage blocked: celebrate anyway.
+  }
+  return true;
+}
 
 function foodCount(count: number): string {
   return `${count} ${count === 1 ? "food" : "foods"}`;
@@ -33,13 +50,35 @@ export default function NutritionTracker() {
   const [removingIds, setRemovingIds] = useState<number[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [streak, setStreak] = useState<Streak | null>(null);
+  const [celebration, setCelebration] = useState<CelebrationMessage | null>(null);
   const latestLoad = useRef(0);
+  const latestStreaks = useRef(0);
   const loadedDate = useRef<string | null>(null);
   const addPanel = useRef<AddFoodPanelHandle>(null);
 
   const notify = useCallback((text: string) => setToast((current) => ({ text, id: (current?.id ?? 0) + 1 })), []);
 
-  const load = useCallback(async () => {
+  /**
+   * The streak is extra: if it fails to load, the badge just stays hidden.
+   * After an add (celebrate), reaching a milestone today shows confetti once.
+   */
+  const loadStreaks = useCallback((today: string, celebrate: boolean) => {
+    const loadId = ++latestStreaks.current;
+    fetch(`/api/streaks?date=${today}`)
+      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((data: Streak) => {
+        if (loadId !== latestStreaks.current) return;
+        setStreak(data);
+        const milestone = STREAK_MILESTONES[data.current];
+        if (celebrate && data.today === "done" && milestone && markCelebrated(`${today}:${data.current}`)) {
+          setCelebration((current) => ({ ...milestone, id: (current?.id ?? 0) + 1 }));
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const load = useCallback(async (celebrate = false) => {
     const loadId = ++latestLoad.current;
     const today = localToday();
     const response = await fetch(`/api/log?date=${today}`);
@@ -54,7 +93,8 @@ export default function NutritionTracker() {
     }
     setDate(today);
     setEntries(data.entries);
-  }, []);
+    loadStreaks(today, celebrate);
+  }, [loadStreaks]);
 
   useEffect(() => {
     const refresh = () => {
@@ -111,7 +151,7 @@ export default function NutritionTracker() {
       return false;
     }
     notify(`Added ${findFood(foodId)?.name ?? "food"} to ${MEAL_LABELS[meal]}.`);
-    await load().catch(() => setError("Saved, but couldn’t refresh the log. Refresh the page to see it."));
+    await load(true).catch(() => setError("Saved, but couldn’t refresh the log. Refresh the page to see it."));
     return true;
   }
 
@@ -130,7 +170,7 @@ export default function NutritionTracker() {
     }
     notify(`Added ${foodCount(items.length)} to ${MEAL_LABELS[meal]}.`);
     // The items are saved at this point; a failed refresh must not invite a duplicate retry.
-    await load().catch(() => setError("Saved, but couldn’t refresh the log. Refresh the page to see it."));
+    await load(true).catch(() => setError("Saved, but couldn’t refresh the log. Refresh the page to see it."));
     return true;
   }
 
@@ -178,11 +218,12 @@ export default function NutritionTracker() {
             onQuickAdd={addFood}
             onAddItems={addItems}
           />
-          <FoodLog entries={entries} removingIds={removingIds} onRemove={removeEntry} onAddTo={startAdding} />
+          <FoodLog entries={entries} streak={streak} removingIds={removingIds} onRemove={removeEntry} onAddTo={startAdding} />
         </div>
       </main>
 
       <Toast message={toast} onDismiss={() => setToast(null)} />
+      <Celebration message={celebration} onDone={() => setCelebration(null)} />
     </>
   );
 }

@@ -8,6 +8,8 @@ There are three ways to add food:
 - **Describe:** type what you ate, like "two scrambled eggs on toast", and Google Gemini estimates each food.
 - **Photo:** take a picture of your meal or upload one, and Gemini identifies each food on the plate.
 
+A streak counter shows how many days in a row you've logged your food, with confetti for your first day and for 3, 7, 30 and 365 days in a row.
+
 AI estimates are always shown for review first, so you can untick anything you didn't eat before it's saved.
 
 The **Trends** page looks back over a week, month or year: average calories and protein, how many days you stayed within your calorie goal or reached your protein goal, charts of each day against your goal, and your macro split.

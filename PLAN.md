@@ -29,6 +29,8 @@ From the design polish loop on 2026-11-07 (details in `docs/2026-11-07-design-po
 - **Protein goal.** A daily protein target (default 100 g), edited inline, with its own bar and "X g to go". Passing the target reads as success, not a warning.
 - **History for analytics.** Every day's goals are recorded alongside its food, and `GET /api/summary` returns week, month and year totals, averages, and how many days stayed within the calorie goal or reached the protein goal.
 - **Trends page.** Week, month and year views with previous/next stepping: average calories and protein, days within goal, calorie and protein column charts against a stepped goal line, the macro split, and a table of the numbers. Reached from a Today / Trends switch in the header.
+- **Logging streak.** A flame badge in the "Today's meals" header counts consecutive days with food logged, with your best run. It lights up once today is logged, and confetti celebrates the first day and 3, 7, 30 (a month) and 365 days in a row.
+- **Light and dark mode.** A sun/moon switch in the header; it follows the device setting until you pick one, and remembers your choice in the browser.
 - **Macro breakdown.** A stacked bar shows each macro's share of calories, with grams and percentages.
 - **Meal categories.** Pick Breakfast, Lunch, Dinner or Snack (guessed from the time of day). The log is grouped by meal with subtotals.
 - **Card-style entries.** Each card has a colour-coded macro line and a remove icon.
@@ -53,5 +55,4 @@ From the design polish loop on 2026-11-07 (details in `docs/2026-11-07-design-po
    - Custom foods
    - Move entries between meals
    - Undo after removing an entry
-   - Dark mode
    - Automated tests

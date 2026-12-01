@@ -29,7 +29,7 @@ export default function Toast({ message, onDismiss }: Props) {
       {message && (
         <p
           key={message.id}
-          className="animate-toast-in pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full bg-ink py-2.5 pr-5 pl-3 text-sm font-medium text-white shadow-lg shadow-ink/20"
+          className="animate-toast-in pointer-events-auto flex max-w-md items-center gap-2.5 rounded-full bg-ink py-2.5 pr-5 pl-3 text-sm font-medium text-paper shadow-lg shadow-ink/20"
         >
           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-basil">
             <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />

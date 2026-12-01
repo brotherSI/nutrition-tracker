@@ -44,6 +44,7 @@ app/
   api/log/[id]/route.ts  DELETE an entry
   api/goal/route.ts      GET and PUT the daily calorie and protein goals
   api/summary/route.ts   GET week, month or year totals and averages for analytics
+  api/streaks/route.ts   GET the current and best logging streak
   api/ai/text/route.ts   POST a meal description, get a Gemini estimate
   api/ai/image/route.ts  POST a meal photo, get a Gemini estimate
 components/
@@ -59,7 +60,10 @@ components/
   CameraCapture.tsx      In-page webcam viewfinder for laptops (getUserMedia)
   AiReview.tsx           Shared review list with checkboxes and "Add N to <meal>"
   FoodLog.tsx            Today's meals: four groups with subtotals and entry cards
+  StreakBadge.tsx        Flame pill with the logging streak and best, lit once today is logged
+  ThemeToggle.tsx        Light/dark switch in the header, saved in localStorage
   MacroLine.tsx          "P 31 g  C 0 g  F 3.6 g" with colour-coded initials
+  Celebration.tsx        Confetti and a message for streak milestones (none with reduced motion)
   Toast.tsx              Bottom confirmation ("Added Banana to Breakfast.")
   ErrorNotice.tsx        Inline error box
   Spinner.tsx            Loading indicator with a Cancel button
@@ -74,6 +78,7 @@ lib/
   types.ts               Food, LogEntry, Meal, MEALS, Goals and GOAL_LIMITS, summary and AI types
   dates.ts               Date validation, period ranges (Monday-start weeks) and stepping, localToday, displayDate
   summary.ts             periodStats and summarize: daily totals into week/month/year summaries
+  streaks.ts             computeStreak: current and best runs of days with food logged
 data/                    Local SQLite database (created at runtime, ignored by git)
 docs/                    Decision logs, named YYYY-MM-DD-topic.md
 PLAN.md                  What we built, what we improved, roadmap
@@ -91,6 +96,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 | `GET /api/goal` | none | 200 `{ goal, proteinGoal }` (2000 and 100 if never set) | none |
 | `PUT /api/goal` | `{ goal?, proteinGoal?, date? }`, at least one goal; whole numbers, calories 500 to 10,000, protein 10 to 500 g | 200 `{ goal, proteinGoal }` | 400 invalid goal or date |
 | `GET /api/summary` | `?period=week\|month\|year&date=YYYY-MM-DD` | 200 summary of the period containing `date` | 400 invalid period or date |
+| `GET /api/streaks` | `?date=YYYY-MM-DD` (the browser's today) | 200 `{ current, best, today }` | 400 invalid date |
 | `POST /api/ai/text` | JSON `{ description }`, up to 500 characters | 200 estimate | 400 invalid input |
 | `POST /api/ai/image` | multipart form: `image` file, optional `description` note | 200 estimate | 400 invalid input, 413 over 5 MB, 415 not JPEG/PNG/WebP/HEIC/HEIF |
 
@@ -101,6 +107,8 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 **Estimates.** Both AI routes return `{ items: [...], totals: { calories, protein, carbs, fat } }`. `items` is empty when Gemini finds no food. Besides the errors above they can return 500 (key missing), 429 (rate limit), 502 (Gemini failed or returned unusable output), 503 (Gemini busy) and 504 (no answer within 90 seconds). Every error body is `{ error }` with a message written for users, which the UI shows as is.
 
 **Summaries.** `GET /api/summary` returns `{ period, start, end, daysInPeriod, stats, days, months? }`. Weeks run Monday to Sunday; months and years are calendar ones. `days` lists only days with food logged, each with its totals, entry count and that day's `calorieGoal`/`proteinGoal`. `stats` has `daysLogged`, `average` (per logged day, so empty days don't drag it down), `total`, `daysWithinCalorieGoal` and `daysProteinGoalReached`. Year summaries add `months`: the same stats for each of the 12 months. Values are rounded to one decimal.
+
+**Streaks.** The streak rewards the habit of logging, not hitting targets: `lib/streaks.ts` counts consecutive days with at least one entry, whatever the calories or protein. A day with nothing logged breaks it. Today never breaks it (`today: "pending"` keeps the run ending yesterday alive until midnight) and joins it once food is logged (`"done"`). `StreakBadge` sits in the "Today's meals" header and is lit once today is logged. It's read-only, computed from `log_entries`; nothing extra is stored. Reaching a milestone in `STREAK_MILESTONES` (1, 3, 7, 30 and 365 days) by adding food shows `Celebration` once; `localStorage["streak-celebrated"]` holds `date:count` so reloading or re-adding doesn't repeat it.
 
 ## Database
 
@@ -113,6 +121,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 - **Look:** the summary is modelled on a nutrition-facts label: a heavy 6 px rule under "Calories today", a lighter 3 px rule under "Macros". This is the one bold element; keep everything else quiet.
 - **Colours** are tokens in `app/globals.css`: paper background, white surfaces, basil green for actions. The goal bar uses `ok`/`warn`/`over` (green under 90% of goal, amber to 100%, red above). Macros use their own food colours (protein beet, carbs blueberry, fat walnut) so they never read as a goal status. Protein is a target to reach, not a limit: its bar always fills in the protein colour and shows "X g to go", then "Goal reached" in `ok-ink`. Use the `*-ink` text tokens for status text on white.
+- **Dark mode:** `:root[data-theme="dark"]` in `app/globals.css` redefines every colour token, so components only use tokens (no `bg-white`/`text-white` on surfaces; text on ink or macro fills uses `text-paper`). An inline script in `app/layout.tsx` sets `data-theme` before paint from `localStorage.theme` or the device setting; `ThemeToggle` in the header flips and saves it. Text and icons in basil use `text-basil-ink`; `bg-basil` stays dark enough for white button text. The theme is a browser preference only and never touches the database.
 - **Type:** `font-display` (Bricolage Grotesque) for headings and big numbers, the default sans (Figtree) elsewhere. Use `tabular-nums` for figures. No all-caps labels.
 - **Numbers** go through `formatCalories`/`formatGrams` in `lib/nutrition.ts`, which use a fixed `en-US` locale so server and browser renders match.
 - **Motion:** only in answer to an action (toast, new entry, bar width). `prefers-reduced-motion` turns it off.

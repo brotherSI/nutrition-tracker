@@ -1,10 +1,13 @@
 import { PlusIcon, SparkleIcon, TrashIcon } from "@/components/icons";
 import MacroLine from "@/components/MacroLine";
+import StreakBadge from "@/components/StreakBadge";
 import { formatCalories, sumTotals } from "@/lib/nutrition";
-import { MEALS, MEAL_LABELS, type LogEntry, type Meal } from "@/lib/types";
+import { MEALS, MEAL_LABELS, type LogEntry, type Meal, type Streak } from "@/lib/types";
 
 type Props = {
   entries: LogEntry[] | null;
+  /** The logging streak; hidden until it loads (or if it fails to). */
+  streak: Streak | null;
   removingIds: number[];
   onRemove: (entry: LogEntry) => void;
   onAddTo: (meal: Meal) => void;
@@ -62,24 +65,27 @@ function LogSkeleton() {
   );
 }
 
-export default function FoodLog({ entries, removingIds, onRemove, onAddTo }: Props) {
+export default function FoodLog({ entries, streak, removingIds, onRemove, onAddTo }: Props) {
   const count = entries?.length ?? 0;
 
   return (
     <section aria-labelledby="log-heading" aria-busy={entries === null} className="rounded-2xl border border-line bg-surface">
-      <div className="flex items-baseline justify-between gap-3 px-4 pt-5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-5 sm:px-5">
         <h2 id="log-heading" className="font-display text-xl font-bold tracking-tight">
           Today&rsquo;s meals
         </h2>
-        {count > 0 && (
-          <p className="text-sm text-muted">
-            {count} {count === 1 ? "item" : "items"}
-          </p>
-        )}
+        <div className="flex items-center gap-3">
+          {count > 0 && (
+            <p className="text-sm text-muted">
+              {count} {count === 1 ? "item" : "items"}
+            </p>
+          )}
+          {streak && <StreakBadge streak={streak} />}
+        </div>
       </div>
 
       {entries?.length === 0 && (
-        <p className="mx-4 mt-4 rounded-xl bg-basil-tint px-4 py-3 text-sm text-basil-dark sm:mx-5">
+        <p className="mx-4 mt-4 rounded-xl bg-basil-tint px-4 py-3 text-sm text-basil-ink sm:mx-5">
           Nothing logged today. Choose a meal, then add food from the list, describe it, or snap a photo.
         </p>
       )}
@@ -108,7 +114,7 @@ export default function FoodLog({ entries, removingIds, onRemove, onAddTo }: Pro
                       type="button"
                       onClick={() => onAddTo(meal)}
                       aria-label={`Add food to ${MEAL_LABELS[meal]}`}
-                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-basil transition-colors hover:bg-basil-tint hover:text-basil-dark"
+                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-basil-ink transition-colors hover:bg-basil-tint hover:text-basil-ink"
                     >
                       <PlusIcon className="h-4 w-4" strokeWidth={2.5} />
                       Add

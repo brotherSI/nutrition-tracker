@@ -89,7 +89,7 @@ export default function CameraCapture({ onCapture, onClose }: Props) {
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-xl border border-line bg-ink">
+      <div className="relative overflow-hidden rounded-xl border border-line bg-black">
         <video
           ref={video}
           autoPlay

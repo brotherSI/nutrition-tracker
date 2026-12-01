@@ -12,12 +12,23 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f2f4ee",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f2f4ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#111713" },
+  ],
 };
+
+// Runs before the first paint so the page never flashes the wrong theme: the
+// saved choice from ThemeToggle, otherwise the device setting.
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${figtree.variable} ${bricolage.variable}`}>
+    // suppressHydrationWarning: data-theme is set by the script above, before React loads.
+    <html lang="en" className={`${figtree.variable} ${bricolage.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="bg-paper font-sans text-ink antialiased">{children}</body>
     </html>
   );

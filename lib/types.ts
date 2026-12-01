@@ -77,6 +77,16 @@ export type Summary = {
   months?: (PeriodStats & { month: string })[];
 };
 
+/** The logging streak: consecutive days with food logged. See lib/streaks.ts. */
+export type Streak = {
+  /** Days in the streak, including today once food is logged today. */
+  current: number;
+  /** Longest streak ever. */
+  best: number;
+  /** done: food is logged today. pending: not yet, but the streak is still alive. */
+  today: "done" | "pending";
+};
+
 export type LogEntry =Omit<Food, "id"> & {
   id: number;
   date: string;

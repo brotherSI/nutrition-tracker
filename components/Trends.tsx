@@ -107,7 +107,7 @@ function MacroSplit({ summary }: { summary: Summary }) {
           energy[index] > 0 ? (
             <div
               key={macro.key}
-              className={`flex min-w-0 items-center rounded-[4px] px-2 text-xs font-semibold text-white ${macro.dot}`}
+              className={`flex min-w-0 items-center rounded-[4px] px-2 text-xs font-semibold text-paper ${macro.dot}`}
               style={{ flexGrow: energy[index], flexBasis: 0 }}
             >
               {shares[index] >= 12 ? `${shares[index]}%` : ""}
@@ -156,7 +156,7 @@ function DailyTable({ summary }: { summary: Summary }) {
 
   return (
     <details className="group rounded-2xl border border-line bg-surface">
-      <summary className="cursor-pointer list-none rounded-2xl px-4 py-3 text-sm font-semibold text-basil hover:bg-paper sm:px-6">
+      <summary className="cursor-pointer list-none rounded-2xl px-4 py-3 text-sm font-semibold text-basil-ink hover:bg-paper sm:px-6">
         <span className="group-open:hidden">Show the numbers</span>
         <span className="hidden group-open:inline">Hide the numbers</span>
       </summary>

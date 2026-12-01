@@ -131,7 +131,7 @@ export default function PhotoMeal({ mealLabel, onAddItems }: Props) {
 
       {!photo && !cameraOpen && (
         <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-line px-4 py-8 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-basil-tint text-basil">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-basil-tint text-basil-ink">
             <CameraIcon className="h-6 w-6" />
           </span>
           <p className="font-semibold">Photograph your meal</p>
@@ -150,7 +150,7 @@ export default function PhotoMeal({ mealLabel, onAddItems }: Props) {
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-semibold hover:border-basil hover:text-basil-dark"
+              className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-line px-4 py-2.5 text-sm font-semibold hover:border-basil hover:text-basil-ink"
             >
               <UploadIcon className="h-4 w-4" />
               Upload photo
