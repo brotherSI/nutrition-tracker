@@ -119,7 +119,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 ## Design system
 
-- **Look:** the summary is modelled on a nutrition-facts label: a heavy 6 px rule under "Calories today", a lighter 3 px rule under "Macros". This is the one bold element; keep everything else quiet.
+- **Look:** the summary is modelled on a nutrition-facts label: a heavy 6 px rule under "Calories today" and "Protein today", a lighter 3 px rule under "Macros". This is the one bold element; keep everything else quiet.
 - **Colours** are tokens in `app/globals.css`: paper background, white surfaces, basil green for actions. The goal bar uses `ok`/`warn`/`over` (green under 90% of goal, amber to 100%, red above). Macros use their own food colours (protein beet, carbs blueberry, fat walnut) so they never read as a goal status. Protein is a target to reach, not a limit: its bar always fills in the protein colour and shows "X g to go", then "Goal reached" in `ok-ink`. Use the `*-ink` text tokens for status text on white.
 - **Dark mode:** `:root[data-theme="dark"]` in `app/globals.css` redefines every colour token, so components only use tokens (no `bg-white`/`text-white` on surfaces; text on ink or macro fills uses `text-paper`). An inline script in `app/layout.tsx` sets `data-theme` before paint from `localStorage.theme` or the device setting; `ThemeToggle` in the header flips and saves it. Text and icons in basil use `text-basil-ink`; `bg-basil` stays dark enough for white button text. The theme is a browser preference only and never touches the database.
 - **Type:** `font-display` (Bricolage Grotesque) for headings and big numbers, the default sans (Figtree) elsewhere. Use `tabular-nums` for figures. No all-caps labels.

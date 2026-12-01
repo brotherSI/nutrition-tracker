@@ -177,7 +177,7 @@ function CalorieGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal
 function ProteinGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal: number | null; onSaveGoal: SaveGoal }) {
   if (!totals || goal === null) {
     return (
-      <div aria-hidden="true" className="mt-5 animate-pulse border-t border-line-soft pt-4">
+      <div aria-hidden="true" className="mt-4 animate-pulse sm:mt-5">
         <div className="h-8 w-32 rounded-lg bg-line-soft" />
         <div className="mt-3 h-2 rounded-full bg-line-soft" />
       </div>
@@ -188,7 +188,7 @@ function ProteinGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal
   const toGo = goal - eaten;
 
   return (
-    <div className="mt-5 border-t border-line-soft pt-4">
+    <div className="mt-4 sm:mt-5">
       <p className="flex items-baseline gap-2">
         <span className="font-display text-3xl leading-none font-bold tracking-tight tabular-nums">
           {formatGrams(eaten)}
@@ -282,6 +282,9 @@ export default function DailySummary({ totals, goals, onSaveGoal }: Props) {
           Calories today
         </h2>
         <CalorieGoal totals={totals} goal={goals?.calories ?? null} onSaveGoal={onSaveGoal} />
+        <h2 className="mt-8 border-b-[6px] border-ink pb-1.5 font-display text-xl font-extrabold tracking-tight sm:text-2xl">
+          Protein today
+        </h2>
         <ProteinGoal totals={totals} goal={goals?.protein ?? null} onSaveGoal={onSaveGoal} />
       </div>
 
