@@ -21,6 +21,10 @@ type Props = {
   label: string;
   columns: Column[];
   formatTick: (value: number) => string;
+  /** Makes logged columns buttons (click, Enter or Space), e.g. to open that day's food. */
+  onSelect?: (key: string) => void;
+  /** Said after each column's values when onSelect is set, e.g. "show foods". */
+  selectHint?: string;
 };
 
 /** A rounded axis maximum with 2 to 4 even steps, so ticks land on clean numbers. */
@@ -38,7 +42,7 @@ function niceScale(max: number): { top: number; step: number } {
  * Columns from a shared baseline with a stepped goal line. Hover or focus a column
  * for its values; empty slots keep the time axis honest about days with no log.
  */
-export default function ColumnChart({ label, columns, formatTick }: Props) {
+export default function ColumnChart({ label, columns, formatTick, onSelect, selectHint }: Props) {
   const [active, setActive] = useState<number | null>(null);
 
   const peak = Math.max(0, ...columns.map((column) => Math.max(column.value ?? 0, column.goal ?? 0)));
@@ -73,21 +77,35 @@ export default function ColumnChart({ label, columns, formatTick }: Props) {
           <div className="absolute inset-0 flex">
             {columns.map((column, index) => {
               const logged = column.value !== null;
+              const selectable = logged && onSelect !== undefined;
               const name = logged
-                ? `${column.title}: ${column.rows.map((row) => `${row.value} ${row.label}`).join(", ")}`
+                ? `${column.title}: ${column.rows.map((row) => `${row.value} ${row.label}`).join(", ")}${
+                    selectable && selectHint ? `. ${selectHint}` : ""
+                  }`
                 : `${column.title}: nothing logged`;
               return (
                 <div
                   key={column.key}
-                  role="img"
+                  role={selectable ? "button" : "img"}
                   aria-label={name}
                   tabIndex={logged ? 0 : -1}
                   onPointerEnter={() => setActive(logged ? index : null)}
                   onFocus={() => setActive(index)}
                   onBlur={() => setActive(null)}
+                  onClick={selectable ? () => onSelect(column.key) : undefined}
+                  onKeyDown={
+                    selectable
+                      ? (event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            onSelect(column.key);
+                          }
+                        }
+                      : undefined
+                  }
                   className={`relative flex h-full min-w-0 flex-1 items-end justify-center rounded-md outline-offset-0 ${
                     active === index ? "bg-paper" : ""
-                  }`}
+                  } ${selectable ? "cursor-pointer" : ""}`}
                 >
                   {column.goal !== null && (
                     <div
@@ -99,10 +117,15 @@ export default function ColumnChart({ label, columns, formatTick }: Props) {
                   {logged && (
                     <div
                       aria-hidden="true"
-                      className={`w-[62%] max-w-6 rounded-t-[4px] transition-[height,filter] duration-500 ease-out ${column.barClass} ${
+                      className={`animate-grow-up w-[62%] max-w-6 rounded-t-[4px] transition-[height,filter] duration-500 ease-out ${column.barClass} ${
                         active === index ? "brightness-110" : ""
                       }`}
-                      style={{ height: percent(column.value!), minHeight: column.value! > 0 ? 2 : 0 }}
+                      // Columns rise one after another; keyed by date, so a new period plays it again.
+                      style={{
+                        height: percent(column.value!),
+                        minHeight: column.value! > 0 ? 2 : 0,
+                        animationDelay: `${Math.min(index * 25, 400)}ms`,
+                      }}
                     />
                   )}
                 </div>
@@ -112,8 +135,9 @@ export default function ColumnChart({ label, columns, formatTick }: Props) {
 
           {activeColumn && active !== null && (
             <div
+              key={active}
               role="presentation"
-              className="pointer-events-none absolute z-20 w-max max-w-48 rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-lg"
+              className="animate-expand pointer-events-none absolute z-20 w-max max-w-48 rounded-lg border border-line bg-surface px-3 py-2 text-sm shadow-lg"
               style={{
                 bottom: `calc(${percent(Math.max(activeColumn.value ?? 0, activeColumn.goal ?? 0))} + 10px)`,
                 // Keep the tooltip inside the chart at both ends.

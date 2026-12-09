@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { MoonIcon, SunIcon } from "@/components/icons";
 
 type Theme = "light" | "dark";
@@ -23,8 +23,11 @@ function getTheme(): Theme {
 export default function ThemeToggle() {
   const theme = useSyncExternalStore<Theme | null>(subscribe, getTheme, () => null);
   const next: Theme = theme === "dark" ? "light" : "dark";
+  // Only spin after a click, not when the page first loads.
+  const [spun, setSpun] = useState(false);
 
   function toggle() {
+    setSpun(true);
     document.documentElement.dataset.theme = next;
     try {
       localStorage.setItem(STORAGE_KEY, next);
@@ -41,7 +44,11 @@ export default function ThemeToggle() {
       title={theme === null ? "Switch theme" : `Switch to ${next} mode`}
       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-muted hover:text-ink"
     >
-      {theme === "dark" ? <SunIcon className="h-4 w-4" /> : <MoonIcon className="h-4 w-4" />}
+      {theme === "dark" ? (
+        <SunIcon key="sun" className={`h-4 w-4 ${spun ? "animate-spin-in" : ""}`} />
+      ) : (
+        <MoonIcon key="moon" className={`h-4 w-4 ${spun ? "animate-spin-in" : ""}`} />
+      )}
     </button>
   );
 }

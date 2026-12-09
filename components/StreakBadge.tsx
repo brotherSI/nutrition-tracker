@@ -21,12 +21,13 @@ export default function StreakBadge({ streak }: { streak: Streak }) {
   return (
     <p
       title={sentence}
-      className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums ${
+      className={`flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold tabular-nums transition-colors duration-500 ${
         lit ? "border-transparent bg-basil-tint text-basil-ink" : "border-line text-muted"
       }`}
     >
-      <FlameIcon className={`h-3.5 w-3.5 ${lit ? "fill-current" : ""}`} />
-      <span aria-hidden="true">
+      {/* Keyed on lit, so the flame pops the moment today gets logged. */}
+      <FlameIcon key={lit ? "lit" : "unlit"} className={`h-3.5 w-3.5 ${lit ? "animate-pop fill-current" : ""}`} />
+      <span aria-hidden="true" className="whitespace-nowrap">
         {label}
         {best > current && <span className="font-medium text-faint"> · Best {best}</span>}
       </span>

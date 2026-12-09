@@ -3,6 +3,7 @@
 import { useState } from "react";
 import ErrorNotice from "@/components/ErrorNotice";
 import { CheckIcon } from "@/components/icons";
+import AnimatedNumber from "@/components/AnimatedNumber";
 import MacroLine from "@/components/MacroLine";
 import { formatCalories } from "@/lib/nutrition";
 import type { NutritionEstimate, NutritionItem } from "@/lib/types";
@@ -46,7 +47,7 @@ export default function AiReview({ estimate, mealLabel, emptyMessage, onAdd, onD
   }
 
   return (
-    <div className="mt-5 overflow-hidden rounded-xl border border-line">
+    <div className="animate-fade-up mt-5 overflow-hidden rounded-xl border border-line">
       <div className="border-b border-line bg-paper/60 px-4 py-3">
         <p className="font-medium">
           Found {estimate.items.length} {estimate.items.length === 1 ? "food" : "foods"}
@@ -56,7 +57,7 @@ export default function AiReview({ estimate, mealLabel, emptyMessage, onAdd, onD
 
       <ul className="divide-y divide-line-soft">
         {estimate.items.map((item, index) => (
-          <li key={index}>
+          <li key={index} className="animate-fade-up" style={{ animationDelay: `${Math.min(index * 50, 400)}ms` }}>
             <label
               className={`flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-paper/40 ${
                 selected[index] ? "" : "text-faint"
@@ -75,7 +76,7 @@ export default function AiReview({ estimate, mealLabel, emptyMessage, onAdd, onD
                   selected[index] ? "border-basil bg-basil text-white" : "border-line bg-surface"
                 }`}
               >
-                {selected[index] && <CheckIcon className="h-3.5 w-3.5" strokeWidth={3} />}
+                {selected[index] && <CheckIcon className="animate-pop h-3.5 w-3.5" strokeWidth={3} />}
               </span>
               <span className="min-w-0 flex-1">
                 <span className={`block font-medium break-words ${selected[index] ? "" : "line-through"}`}>{item.name}</span>
@@ -96,7 +97,7 @@ export default function AiReview({ estimate, mealLabel, emptyMessage, onAdd, onD
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-paper/60 px-4 py-3">
         <p className="text-sm text-muted">
-          Selected <span className="font-semibold text-ink tabular-nums">{formatCalories(chosenCalories)} cal</span>
+          Selected <span className="font-semibold text-ink tabular-nums"><AnimatedNumber value={chosenCalories} format={formatCalories} duration={300} /> cal</span>
         </p>
         <div className="flex gap-2">
           <button

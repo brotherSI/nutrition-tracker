@@ -1,13 +1,11 @@
 import { PlusIcon, SparkleIcon, TrashIcon } from "@/components/icons";
+import AnimatedNumber from "@/components/AnimatedNumber";
 import MacroLine from "@/components/MacroLine";
-import StreakBadge from "@/components/StreakBadge";
 import { formatCalories, sumTotals } from "@/lib/nutrition";
-import { MEALS, MEAL_LABELS, type LogEntry, type Meal, type Streak } from "@/lib/types";
+import { MEALS, MEAL_LABELS, type LogEntry, type Meal } from "@/lib/types";
 
 type Props = {
   entries: LogEntry[] | null;
-  /** The logging streak; hidden until it loads (or if it fails to). */
-  streak: Streak | null;
   removingIds: number[];
   onRemove: (entry: LogEntry) => void;
   onAddTo: (meal: Meal) => void;
@@ -16,8 +14,8 @@ type Props = {
 function EntryCard({ entry, removing, onRemove }: { entry: LogEntry; removing: boolean; onRemove: Props["onRemove"] }) {
   return (
     <li
-      className={`animate-entry-in flex items-start gap-3 rounded-xl border border-line-soft bg-paper/50 p-3 transition-opacity sm:p-3.5 ${
-        removing ? "opacity-50" : ""
+      className={`animate-entry-in flex items-start gap-3 rounded-xl border border-line-soft bg-paper/50 p-3 transition-[opacity,box-shadow,border-color,transform] hover:border-line hover:shadow-sm sm:p-3.5 ${
+        removing ? "scale-[0.98] opacity-40" : ""
       }`}
     >
       <div className="min-w-0 flex-1">
@@ -65,27 +63,24 @@ function LogSkeleton() {
   );
 }
 
-export default function FoodLog({ entries, streak, removingIds, onRemove, onAddTo }: Props) {
+export default function FoodLog({ entries, removingIds, onRemove, onAddTo }: Props) {
   const count = entries?.length ?? 0;
 
   return (
-    <section aria-labelledby="log-heading" aria-busy={entries === null} className="rounded-2xl border border-line bg-surface">
+    <section aria-labelledby="log-heading" aria-busy={entries === null} className="animate-fade-up stagger-2 rounded-2xl border border-line bg-surface">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pt-5 sm:px-5">
         <h2 id="log-heading" className="font-display text-xl font-bold tracking-tight">
           Today&rsquo;s meals
         </h2>
-        <div className="flex items-center gap-3">
-          {count > 0 && (
-            <p className="text-sm text-muted">
-              {count} {count === 1 ? "item" : "items"}
-            </p>
-          )}
-          {streak && <StreakBadge streak={streak} />}
-        </div>
+        {count > 0 && (
+          <p className="text-sm text-muted">
+            {count} {count === 1 ? "item" : "items"}
+          </p>
+        )}
       </div>
 
       {entries?.length === 0 && (
-        <p className="mx-4 mt-4 rounded-xl bg-basil-tint px-4 py-3 text-sm text-basil-ink sm:mx-5">
+        <p className="animate-expand mx-4 mt-4 rounded-xl bg-basil-tint px-4 py-3 text-sm text-basil-ink sm:mx-5">
           Nothing logged today. Choose a meal, then add food from the list, describe it, or snap a photo.
         </p>
       )}
@@ -107,16 +102,16 @@ export default function FoodLog({ entries, streak, removingIds, onRemove, onAddT
                   </h3>
                   {items.length > 0 ? (
                     <p className="text-sm font-semibold tabular-nums">
-                      {formatCalories(subtotal)} <span className="font-normal text-muted">cal</span>
+                      <AnimatedNumber value={subtotal} format={formatCalories} /> <span className="font-normal text-muted">cal</span>
                     </p>
                   ) : (
                     <button
                       type="button"
                       onClick={() => onAddTo(meal)}
                       aria-label={`Add food to ${MEAL_LABELS[meal]}`}
-                      className="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-basil-ink transition-colors hover:bg-basil-tint hover:text-basil-ink"
+                      className="group flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold text-basil-ink transition-colors hover:bg-basil-tint hover:text-basil-ink"
                     >
-                      <PlusIcon className="h-4 w-4" strokeWidth={2.5} />
+                      <PlusIcon className="h-4 w-4 transition-transform group-hover:rotate-90" strokeWidth={2.5} />
                       Add
                     </button>
                   )}

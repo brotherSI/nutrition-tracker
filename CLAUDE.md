@@ -1,6 +1,6 @@
 # Nutrition Tracker
 
-A web app for logging what you eat today, with a Trends page for looking back. There's no login. A sticky header shows the app name, the date and a Today / Trends switch. On Today, a summary panel shows calories and protein against daily goals plus a macro breakdown, and the log groups food by meal. Trends shows a week, month or year: average calories and protein, days within goal, column charts against the goal line, the macro split and a table of the numbers. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
+A web app for logging what you eat today, with a Trends page for looking back. There's no login. A sticky header shows the app name, the date and a Today / Trends switch. On Today, a summary panel shows calories and protein against daily goals plus a macro donut, and the log groups food by meal. Trends shows a week, month or year: average calories and protein, days within goal, column charts against the goal line, the macro split as a donut, a food log (each logged day expands to the foods eaten, grouped by meal, and "Edit day" moves, removes or adds food with the same three add tabs as Today; a date picker opens any day up to today, even one with nothing logged; in the year view each month opens that month) and a table of the numbers. Clicking a chart column opens that day, or that month from the year view. Profile walks through a five-step form (basics, body stats, activity, goal, results) and works out daily calorie, macro and water targets; it’s saved in the browser’s localStorage, and "Start tracking" copies the calorie and protein targets into the daily goals. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
 
 There are three ways to add food, shown as tabs. Each adds to the meal picked above the tabs (Breakfast, Lunch, Dinner or Snack), which defaults to a guess from the time of day:
 
@@ -18,6 +18,7 @@ Requires Node.js 22.13 or newer. It's been tested on Node 24.19.
 npm install
 npm run dev      # http://localhost:3000
 npm run lint
+npm test         # unit tests for lib/targets.ts and lib/units.ts (Node’s built-in runner)
 npm run build    # production build; start it with: npm start
 ```
 
@@ -39,9 +40,10 @@ app/
   layout.tsx             Root layout, fonts and page metadata
   page.tsx               Today: renders NutritionTracker
   trends/page.tsx        Trends: renders Trends
+  profile/page.tsx       Profile & goals: renders ProfileGoals
   globals.css            Tailwind import, design tokens, focus ring, animations
   api/log/route.ts       GET a day's entries; POST a quick-add food or confirmed AI items
-  api/log/[id]/route.ts  DELETE an entry
+  api/log/[id]/route.ts  PATCH an entry's meal; DELETE an entry
   api/goal/route.ts      GET and PUT the daily calorie and protein goals
   api/summary/route.ts   GET week, month or year totals and averages for analytics
   api/streaks/route.ts   GET the current and best logging streak
@@ -49,10 +51,16 @@ app/
   api/ai/image/route.ts  POST a meal photo, get a Gemini estimate
 components/
   NutritionTracker.tsx   Page state: entries, goals, meal, errors, toasts; saves and reloads
-  AppHeader.tsx          Sticky bar: logo, app name, date, Today/Trends nav, thin goal-progress strip
+  AppHeader.tsx          Sticky bar: logo, app name, date, Today/Trends/Profile nav, theme toggle, streak, thin goal-progress strip
   Trends.tsx             Trends page: period switch and stepping, stat tiles, charts, macro split, table
-  ColumnChart.tsx        Columns with a stepped goal line, gridlines and hover/focus tooltips
-  DailySummary.tsx       Calorie and protein goals (bars + inline goal editing) and macro breakdown
+  ProfileGoals.tsx       Profile page state: load/save the profile, wizard or results, Start tracking
+  ProfileWizard.tsx      Stepper with progress bar (below md a full-width step pill like the header tabs) and the four form steps, inline validation
+  ProfileResults.tsx     Targets dashboard: calories, macros, water, weekly change, goal date, tips
+  MacroDonut.tsx         Macro share donut with a table (Today's macros in compact form, Trends macro split, Profile targets); sizes to its container, reshapes smoothly on change
+  AnimatedNumber.tsx     Counts a number to its new value; instant with reduced motion
+  ColumnChart.tsx        Columns with a stepped goal line, gridlines and hover/focus tooltips; optional onSelect
+  PastDays.tsx           Trends food log: expandable past days with Edit day (move, remove, add), a date picker, months in the year view
+  DailySummary.tsx       Calorie and protein goals (bars + inline goal editing) and today's macro donut
   AddFoodPanel.tsx       Meal picker and the three tabs; inactive tabs stay mounted
   FoodSearch.tsx         Quick add: search box and food list with per-row add state
   DescribeMeal.tsx       Describe: text box, lookup, review
@@ -61,6 +69,7 @@ components/
   AiReview.tsx           Shared review list with checkboxes and "Add N to <meal>"
   FoodLog.tsx            Today's meals: four groups with subtotals and entry cards
   StreakBadge.tsx        Flame pill with the logging streak and best, lit once today is logged
+  HeaderStreak.tsx       The header's streak: uses the page's streak or loads its own
   ThemeToggle.tsx        Light/dark switch in the header, saved in localStorage
   MacroLine.tsx          "P 31 g  C 0 g  F 3.6 g" with colour-coded initials
   Celebration.tsx        Confetti and a message for streak milestones (none with reduced motion)
@@ -79,6 +88,12 @@ lib/
   dates.ts               Date validation, period ranges (Monday-start weeks) and stepping, localToday, displayDate
   summary.ts             periodStats and summarize: daily totals into week/month/year summaries
   streaks.ts             computeStreak: current and best runs of days with food logged
+  profile.ts             UserProfile, NutritionTargets, option lists, goal tips, isUserProfile guard
+  targets.ts             BMR, TDEE, calorie target and floor, macros, water, BMI, recalculateTargets (pure)
+  units.ts               kg/lb and cm/ft+in conversions (pure)
+  profile-form.ts        Form draft, unit switching, per-step validation, draft to profile
+  profile-store.ts       Profile storage service (localStorage now; swap the ProfileStorage for an API)
+  *.test.ts              Unit tests, run with npm test
 data/                    Local SQLite database (created at runtime, ignored by git)
 docs/                    Decision logs, named YYYY-MM-DD-topic.md
 PLAN.md                  What we built, what we improved, roadmap
@@ -92,6 +107,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 | `GET /api/log` | `?date=YYYY-MM-DD` | 200 `{ entries }`, newest first | 400 invalid date |
 | `POST /api/log` (quick add) | `{ date, meal?, foodId }` | 201 `{ entry }` | 400 invalid input, 404 unknown food |
 | `POST /api/log` (AI items) | `{ date, meal?, source: "ai-text" \| "ai-photo", items: [...] }` | 201 `{ entries }` | 400 invalid input |
+| `PATCH /api/log/[id]` | `{ meal }` | 200 `{ entry }` | 400 invalid ID or meal, 404 unknown entry |
 | `DELETE /api/log/[id]` | none | 204 | 400 invalid ID, 404 unknown entry |
 | `GET /api/goal` | none | 200 `{ goal, proteinGoal }` (2000 and 100 if never set) | none |
 | `PUT /api/goal` | `{ goal?, proteinGoal?, date? }`, at least one goal; whole numbers, calories 500 to 10,000, protein 10 to 500 g | 200 `{ goal, proteinGoal }` | 400 invalid goal or date |
@@ -108,7 +124,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 **Summaries.** `GET /api/summary` returns `{ period, start, end, daysInPeriod, stats, days, months? }`. Weeks run Monday to Sunday; months and years are calendar ones. `days` lists only days with food logged, each with its totals, entry count and that day's `calorieGoal`/`proteinGoal`. `stats` has `daysLogged`, `average` (per logged day, so empty days don't drag it down), `total`, `daysWithinCalorieGoal` and `daysProteinGoalReached`. Year summaries add `months`: the same stats for each of the 12 months. Values are rounded to one decimal.
 
-**Streaks.** The streak rewards the habit of logging, not hitting targets: `lib/streaks.ts` counts consecutive days with at least one entry, whatever the calories or protein. A day with nothing logged breaks it. Today never breaks it (`today: "pending"` keeps the run ending yesterday alive until midnight) and joins it once food is logged (`"done"`). `StreakBadge` sits in the "Today's meals" header and is lit once today is logged. It's read-only, computed from `log_entries`; nothing extra is stored. Reaching a milestone in `STREAK_MILESTONES` (1, 3, 7, 30 and 365 days) by adding food shows `Celebration` once; `localStorage["streak-celebrated"]` holds `date:count` so reloading or re-adding doesn't repeat it.
+**Streaks.** The streak rewards the habit of logging, not hitting targets: `lib/streaks.ts` counts consecutive days with at least one entry, whatever the calories or protein. A day with nothing logged breaks it. Today never breaks it (`today: "pending"` keeps the run ending yesterday alive until midnight) and joins it once food is logged (`"done"`). `StreakBadge` sits in the sticky header after the theme toggle, on every page (`HeaderStreak`: Today passes its streak in; Trends and Profile load it, and Trends reloads it after editing a past day). It shows the same full label at every width and is lit once today is logged. To make room, the header is two rows below `md` (name, date, toggle and streak on top; the nav full width underneath) and one row from `md`; the long date sits beside the nav only from `lg`, with a short date under the name below that. The add panel's `scroll-mt-32 md:scroll-mt-24` clears either header height. It's read-only, computed from `log_entries`; nothing extra is stored. Reaching a milestone in `STREAK_MILESTONES` (1, 3, 7, 30 and 365 days) by adding food shows `Celebration` once; `localStorage["streak-celebrated"]` holds `date:count` so reloading or re-adding doesn't repeat it.
 
 ## Database
 
@@ -124,7 +140,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 - **Dark mode:** `:root[data-theme="dark"]` in `app/globals.css` redefines every colour token, so components only use tokens (no `bg-white`/`text-white` on surfaces; text on ink or macro fills uses `text-paper`). An inline script in `app/layout.tsx` sets `data-theme` before paint from `localStorage.theme` or the device setting; `ThemeToggle` in the header flips and saves it. Text and icons in basil use `text-basil-ink`; `bg-basil` stays dark enough for white button text. The theme is a browser preference only and never touches the database.
 - **Type:** `font-display` (Bricolage Grotesque) for headings and big numbers, the default sans (Figtree) elsewhere. Use `tabular-nums` for figures. No all-caps labels.
 - **Numbers** go through `formatCalories`/`formatGrams` in `lib/nutrition.ts`, which use a fixed `en-US` locale so server and browser renders match.
-- **Motion:** only in answer to an action (toast, new entry, bar width). `prefers-reduced-motion` turns it off.
+- **Motion:** only in answer to an action or new data, never looping. The named animations live in `app/globals.css`: `animate-fade-up` (sections, wizard steps, staggered with `stagger-1` to `stagger-4`), `animate-expand` (disclosures, tab panels, tooltips), `animate-grow-up`/`animate-grow-right` (chart columns, progress fills), `animate-draw` (donut segments), `animate-pop` (ticks), `animate-spin-in` (theme icon). Buttons and radio labels scale to 0.97 when pressed. Key figures count to new values with `AnimatedNumber` (only where the number first renders after data loads in the browser). `prefers-reduced-motion` turns all of it off, including the count-up.
 - **Layout:** one column on phones (summary, add, log); from `lg` the add panel and log sit side by side, and the add panel is sticky.
 - **Charts (Trends):** columns at most 24 px wide with 4 px rounded tops, hairline solid gridlines, and the goal as a 2 px ink line that steps where the goal changed. Calorie columns are `ok` within goal, `over` above it; position against the goal line is the second cue, so colour is never the only one. Protein columns use the protein colour. Days with nothing logged stay as empty slots. Every column has a hover/focus tooltip and the numbers table repeats all values. Big stat figures use proportional digits; table columns use `tabular-nums`. The macro colours passed the dataviz palette validator (which is why fat is `#9a5b22`).
 
@@ -134,7 +150,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 - **Log entries are snapshots.** Each row copies the name, serving and nutrition values, so editing `lib/foods.ts` doesn't change past entries.
 - **AI entries are marked by `food_id`.** They store `ai-text` or `ai-photo` there instead of a food ID, and `FoodLog` shows the "AI estimate" badge for any `food_id` starting with `ai-`.
 - **The client sends the date and meal.** "Today" is the browser's local date, so `localToday()` in `lib/dates.ts` decides when a new day starts, on Today and on Trends. The meal is re-guessed with `mealForNow()` on first load and when the day changes.
-- **The server is the source of truth.** After each add or remove, the client refetches the day's entries instead of updating its list optimistically.
+- **The server is the source of truth.** After each add, move or remove, the client refetches the day's entries instead of updating its list optimistically. On Trends, an edit also reloads the summary quietly (only switching period dims the page).
 - **`addItems` returns false only if nothing was saved.** If the save worked but the refresh failed, it still returns true, so the review closes and the user can't add the same items twice.
 - **Every action gets feedback.** Successes show a toast; failures show an inline error near the action. Empty meals show "Nothing yet" with an Add button that picks that meal and scrolls to the add panel.
 - **Adding a food twice creates two rows.** Each row is one serving; there's no quantity field yet.
@@ -143,6 +159,8 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 - **Take photo depends on the device.** On touch devices it opens the native camera through a file input with `capture="environment"`. Elsewhere it opens `CameraCapture`, whose `getUserMedia` needs a secure origin (`localhost` or HTTPS); without it, it falls back to the capture input. Upload has no `capture`, so phones offer the library too.
 - **Photos are resized in the browser.** `prepareImage()` shrinks photos larger than 1,600 px on the longest side to JPEG at 85% quality. Small JPEG, PNG and WebP files are sent unchanged; files the browser can't decode are sent as they are and checked by the server.
 - **Gemini is slow.** Calls usually take 10 to 30 seconds and sometimes up to a minute, so lookups show a spinner with a Cancel button.
+- **The profile lives in the browser.** `lib/profile-store.ts` saves it under `localStorage["nutrition-profile:v1"]`, metric only (imperial is just for display and input). Targets are recalculated on every load, so they never go stale; `updateWeight()` saves a new weigh-in and recalculates. Under-18s get advice to see a doctor or dietitian instead of targets, and `calculateTargets` throws for them. "Start tracking" is the only place the profile touches the database: it PUTs the calorie and protein targets to `/api/goal`.
+- **Pure maths stays importable by Node.** `lib/targets.ts` and `lib/units.ts` have no runtime imports (only `import type`), so `node --test` runs their tests without a build step; tests import them with a `.ts` extension (`allowImportingTsExtensions` in `tsconfig.json`).
 - **Messages use curly apostrophes.** UI text uses ’ (as `&rsquo;` in JSX or ’ in strings), so tests should match it with a pattern like `Couldn.t`.
 
 ## Environment
@@ -154,7 +172,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 ## Next Steps
 
 - **Vercel deployment.** Storage is ready for Vercel through Turso. Still to do: add a preview database so preview deploys don't write to production data.
-- **Past days.** Trends shows totals; next, let users open a past day's full log from a chart column and edit it.
+- **Past days.** Done: Trends opens, edits and adds to any past day. Adding food to a day with no goal record saves the current goals for it, as on Today.
 - **User preferences.** Macro targets, units (kcal/kJ, metric/imperial), default meal times, and accounts once it's multi-user.
 - **Barcode scanning.** Scan packaged food with the camera and look it up in an open food database.
-- Also pending: edit AI items before adding, serving amounts on logged entries, custom foods, moving an entry to another meal, and automated tests.
+- Also pending: edit AI items before adding, serving amounts on logged entries, custom foods, and more automated tests (only the profile maths is covered). The profile could also move to the database and feed Trends a weight history.

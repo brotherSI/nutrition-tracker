@@ -164,6 +164,50 @@ export async function addEntry(date: string, meal: Meal, food: Food): Promise<Lo
   return (await addEntries(date, meal, food.id, [food]))[0];
 }
 
+/**
+ * Puts a removed entry back with its original id, so it returns to the same
+ * place in the log (entries are ordered by id). Returns null if the id is
+ * already in use. created_at becomes the restore time; nothing reads it.
+ */
+export async function restoreEntry(entry: LogEntry): Promise<LogEntry | null> {
+  const db = await getDb();
+  const [result] = await db.batch(
+    [
+      {
+        sql: `INSERT INTO log_entries (id, date, food_id, meal, name, serving_size, calories, protein, carbs, fat)
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+              ON CONFLICT(id) DO NOTHING
+              RETURNING ${ENTRY_COLUMNS}`,
+        args: [
+          entry.id,
+          entry.date,
+          entry.foodId,
+          entry.meal,
+          entry.name,
+          entry.servingSize,
+          entry.calories,
+          entry.protein,
+          entry.carbs,
+          entry.fat,
+        ],
+      },
+      snapshotGoals(entry.date, "keep"),
+    ],
+    "write",
+  );
+  return result.rows[0] ? toEntry(result.rows[0]) : null;
+}
+
+/** Moves an entry to another meal on the same day. Returns null if there's no such entry. */
+export async function moveEntry(id: number, meal: Meal): Promise<LogEntry | null> {
+  const db = await getDb();
+  const result = await db.execute({
+    sql: `UPDATE log_entries SET meal = ? WHERE id = ? RETURNING ${ENTRY_COLUMNS}`,
+    args: [meal, id],
+  });
+  return result.rows[0] ? toEntry(result.rows[0]) : null;
+}
+
 export async function deleteEntry(id: number): Promise<boolean> {
   const db = await getDb();
   const result = await db.execute({ sql: "DELETE FROM log_entries WHERE id = ?", args: [id] });

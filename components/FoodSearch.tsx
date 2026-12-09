@@ -48,13 +48,17 @@ function FoodRow({ food, mealLabel, onAdd }: { food: Food; mealLabel: string; on
         onClick={add}
         disabled={state === "adding"}
         aria-label={`Add ${food.name} to ${mealLabel}`}
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-60 ${
+        className={`group flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors disabled:opacity-60 ${
           state === "added"
             ? "border-basil bg-basil text-white"
             : "border-basil/40 text-basil-ink hover:border-basil hover:bg-basil hover:text-white"
         }`}
       >
-        {state === "added" ? <CheckIcon className="h-4 w-4" strokeWidth={2.5} /> : <PlusIcon className="h-4 w-4" strokeWidth={2.5} />}
+        {state === "added" ? (
+          <CheckIcon className="animate-pop h-4 w-4" strokeWidth={2.5} />
+        ) : (
+          <PlusIcon className="h-4 w-4 transition-transform group-hover:rotate-90" strokeWidth={2.5} />
+        )}
       </button>
     </li>
   );

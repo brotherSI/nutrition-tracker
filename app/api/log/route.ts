@@ -2,14 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { isValidDate } from "@/lib/dates";
 import { addEntries, addEntry, listEntries } from "@/lib/db";
 import { findFood } from "@/lib/foods";
+import { parseNutritionItem } from "@/lib/log-validation";
 import { AI_SOURCES, MEALS, type AiSource, type Meal, type NutritionItem } from "@/lib/types";
 
 const MAX_ITEMS = 20;
-const MAX_TEXT_LENGTH = 100;
-
-function isAmount(value: unknown, max: number): value is number {
-  return typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= max;
-}
 
 /** Validates AI-estimated items sent from the review step; returns null if any item is invalid. */
 function parseItems(value: unknown): NutritionItem[] | null {
@@ -17,13 +13,9 @@ function parseItems(value: unknown): NutritionItem[] | null {
 
   const items: NutritionItem[] = [];
   for (const raw of value) {
-    const { name, servingSize, calories, protein, carbs, fat } = (raw ?? {}) as Record<string, unknown>;
-    if (typeof name !== "string" || !name.trim() || name.trim().length > MAX_TEXT_LENGTH) return null;
-    if (typeof servingSize !== "string" || servingSize.trim().length > MAX_TEXT_LENGTH) return null;
-    if (!isAmount(calories, 10_000) || !isAmount(protein, 1000) || !isAmount(carbs, 1000) || !isAmount(fat, 1000)) {
-      return null;
-    }
-    items.push({ name: name.trim(), servingSize: servingSize.trim(), calories, protein, carbs, fat });
+    const item = parseNutritionItem(raw);
+    if (!item) return null;
+    items.push(item);
   }
   return items;
 }

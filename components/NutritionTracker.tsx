@@ -6,9 +6,10 @@ import AppHeader from "@/components/AppHeader";
 import Celebration, { type CelebrationMessage } from "@/components/Celebration";
 import DailySummary from "@/components/DailySummary";
 import FoodLog from "@/components/FoodLog";
-import Toast, { type ToastMessage } from "@/components/Toast";
+import Toast, { type ToastAction, type ToastMessage } from "@/components/Toast";
 import { localToday } from "@/lib/dates";
 import { findFood } from "@/lib/foods";
+import { restoreEntry } from "@/lib/log-client";
 import { mealForNow, sumTotals } from "@/lib/nutrition";
 import { STREAK_MILESTONES } from "@/lib/streaks";
 import {
@@ -57,7 +58,11 @@ export default function NutritionTracker() {
   const loadedDate = useRef<string | null>(null);
   const addPanel = useRef<AddFoodPanelHandle>(null);
 
-  const notify = useCallback((text: string) => setToast((current) => ({ text, id: (current?.id ?? 0) + 1 })), []);
+  const notify = useCallback(
+    (text: string, action?: ToastAction) => setToast((current) => ({ text, action, id: (current?.id ?? 0) + 1 })),
+    [],
+  );
+  const dismissToast = useCallback(() => setToast(null), []);
 
   /**
    * The streak is extra: if it fails to load, the badge just stays hidden.
@@ -180,13 +185,26 @@ export default function NutritionTracker() {
     try {
       const response = await fetch(`/api/log/${entry.id}`, { method: "DELETE" });
       if (!response.ok) throw new Error(`Remove failed with status ${response.status}`);
-      notify(`Removed ${entry.name}.`);
+      notify(`Removed ${entry.name}.`, { label: "Undo", onAction: () => undoRemove(entry) });
       await load();
     } catch {
       setError("Couldn’t remove that entry. Please try again.");
     } finally {
       setRemovingIds((ids) => ids.filter((other) => other !== entry.id));
     }
+  }
+
+  /** Puts a removed entry back in the same place (same id, so the same order). */
+  async function undoRemove(entry: LogEntry) {
+    setError(null);
+    try {
+      await restoreEntry(entry);
+    } catch {
+      setError(`Couldn’t put ${entry.name} back. Please add it again.`);
+      return;
+    }
+    notify(`Restored ${entry.name}.`);
+    await load().catch(() => setError("Restored, but couldn’t refresh the log. Refresh the page to see it."));
   }
 
   /** From an empty meal in the log: pick that meal and bring the add panel into view. */
@@ -199,13 +217,19 @@ export default function NutritionTracker() {
 
   return (
     <>
-      <AppHeader active="today" date={date} calories={totals?.calories ?? null} goal={goals?.calories ?? null} />
+      <AppHeader
+        active="today"
+        date={date}
+        calories={totals?.calories ?? null}
+        goal={goals?.calories ?? null}
+        streak={streak}
+      />
 
       <main className="mx-auto max-w-6xl px-4 pt-6 pb-24 sm:px-6 sm:pt-8">
         <DailySummary totals={totals} goals={goals} onSaveGoal={saveGoal} />
 
         {error && (
-          <p role="alert" className="mt-4 rounded-xl border border-over/20 bg-over/5 px-4 py-3 text-sm text-over">
+          <p role="alert" className="animate-expand mt-4 rounded-xl border border-over/20 bg-over/5 px-4 py-3 text-sm text-over">
             {error}
           </p>
         )}
@@ -218,11 +242,11 @@ export default function NutritionTracker() {
             onQuickAdd={addFood}
             onAddItems={addItems}
           />
-          <FoodLog entries={entries} streak={streak} removingIds={removingIds} onRemove={removeEntry} onAddTo={startAdding} />
+          <FoodLog entries={entries} removingIds={removingIds} onRemove={removeEntry} onAddTo={startAdding} />
         </div>
       </main>
 
-      <Toast message={toast} onDismiss={() => setToast(null)} />
+      <Toast message={toast} onDismiss={dismissToast} />
       <Celebration message={celebration} onDone={() => setCelebration(null)} />
     </>
   );

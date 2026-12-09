@@ -61,7 +61,7 @@ export default function AddFoodPanel({ ref, meal, onMealChange, onQuickAdd, onAd
     <section
       ref={section}
       aria-labelledby="add-food-heading"
-      className="scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface lg:sticky lg:top-24"
+      className="animate-fade-up stagger-1 scroll-mt-32 md:scroll-mt-24 overflow-hidden rounded-2xl border border-line bg-surface lg:sticky lg:top-24"
     >
       <div className="px-4 pt-5 sm:px-5">
         <h2 id="add-food-heading" className="font-display text-xl font-bold tracking-tight">
@@ -116,10 +116,11 @@ export default function AddFoodPanel({ ref, meal, onMealChange, onQuickAdd, onAd
       </div>
 
       {/* Panels stay mounted while hidden, so switching tabs keeps a pending lookup or review. */}
-      <div role="tabpanel" id="panel-quick" aria-labelledby="tab-quick" hidden={active !== "quick"}>
+      {/* animate-expand replays each time a panel is shown (it leaves display: none). */}
+      <div role="tabpanel" id="panel-quick" aria-labelledby="tab-quick" hidden={active !== "quick"} className="animate-expand">
         <FoodSearch mealLabel={mealLabel} onAdd={onQuickAdd} onDescribe={describeInstead} />
       </div>
-      <div role="tabpanel" id="panel-describe" aria-labelledby="tab-describe" hidden={active !== "describe"}>
+      <div role="tabpanel" id="panel-describe" aria-labelledby="tab-describe" hidden={active !== "describe"} className="animate-expand">
         <DescribeMeal
           text={description}
           onTextChange={setDescription}
@@ -127,7 +128,7 @@ export default function AddFoodPanel({ ref, meal, onMealChange, onQuickAdd, onAd
           onAddItems={(items) => onAddItems(items, "ai-text")}
         />
       </div>
-      <div role="tabpanel" id="panel-photo" aria-labelledby="tab-photo" hidden={active !== "photo"}>
+      <div role="tabpanel" id="panel-photo" aria-labelledby="tab-photo" hidden={active !== "photo"} className="animate-expand">
         <PhotoMeal mealLabel={mealLabel} onAddItems={(items) => onAddItems(items, "ai-photo")} />
       </div>
     </section>

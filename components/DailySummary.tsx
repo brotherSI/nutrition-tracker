@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, type FormEvent, type KeyboardEvent } from "react";
+import AnimatedNumber from "@/components/AnimatedNumber";
+import MacroDonut, { type MacroShare } from "@/components/MacroDonut";
 import { PencilIcon } from "@/components/icons";
-import { MACROS, STATUS_BAR, formatCalories, formatGrams, goalStatus, type GoalStatus, type Totals } from "@/lib/nutrition";
+import { MACROS, STATUS_BAR, formatCalories, formatGrams, goalStatus, type GoalStatus, type Macro, type Totals } from "@/lib/nutrition";
 import { GOAL_LIMITS, type GoalKind, type Goals } from "@/lib/types";
 
 type SaveGoal = (kind: GoalKind, goal: number) => Promise<string | null>;
@@ -74,7 +76,7 @@ function GoalControl({ kind, goal, onSave }: { kind: GoalKind; goal: number; onS
   }
 
   return (
-    <form onSubmit={submit} onKeyDown={onKeyDown} className="flex flex-col gap-1 pl-2">
+    <form onSubmit={submit} onKeyDown={onKeyDown} className="animate-expand flex flex-col gap-1 pl-2">
       <div className="flex items-center gap-2">
         <label htmlFor={inputId} className="text-sm text-muted">
           Daily goal
@@ -112,7 +114,7 @@ function GoalControl({ kind, goal, onSave }: { kind: GoalKind; goal: number; onS
         </button>
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-xs text-over">
+        <p id={errorId} role="alert" className="animate-expand text-xs text-over">
           {error}
         </p>
       )}
@@ -138,7 +140,7 @@ function CalorieGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal
     <>
       <p className="mt-4 flex items-baseline gap-2 sm:mt-5">
         <span className="font-display text-5xl leading-none font-bold tracking-tight tabular-nums sm:text-6xl">
-          {formatCalories(eaten)}
+          <AnimatedNumber value={eaten} format={formatCalories} />
         </span>
         <span className="text-muted">cal eaten</span>
       </p>
@@ -153,7 +155,7 @@ function CalorieGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal
         className="mt-4 h-3 overflow-hidden rounded-full bg-line-soft"
       >
         <div
-          className={`h-full rounded-full transition-[width] duration-500 ease-out ${STATUS_BAR[status]}`}
+          className={`animate-grow-right h-full rounded-full transition-[width,background-color] duration-500 ease-out ${STATUS_BAR[status]}`}
           style={{ width: `${Math.min(eaten / goal, 1) * 100}%` }}
         />
       </div>
@@ -163,7 +165,7 @@ function CalorieGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal
           <GoalControl kind="calories" goal={goal} onSave={onSaveGoal} />
         </div>
         <p className={`py-1 font-semibold tabular-nums ${STATUS_TEXT[status]}`}>
-          {remaining >= 0 ? `${formatCalories(remaining)} cal left` : `${formatCalories(-remaining)} cal over`}
+          <AnimatedNumber value={Math.abs(remaining)} format={formatCalories} /> {remaining >= 0 ? "cal left" : "cal over"}
         </p>
       </div>
     </>
@@ -191,7 +193,7 @@ function ProteinGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal
     <div className="mt-4 sm:mt-5">
       <p className="flex items-baseline gap-2">
         <span className="font-display text-3xl leading-none font-bold tracking-tight tabular-nums">
-          {formatGrams(eaten)}
+          <AnimatedNumber value={eaten} format={formatGrams} />
         </span>
         <span className="text-muted">protein</span>
       </p>
@@ -206,7 +208,7 @@ function ProteinGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal
         className="mt-3 h-2 overflow-hidden rounded-full bg-line-soft"
       >
         <div
-          className="h-full rounded-full bg-protein transition-[width] duration-500 ease-out"
+          className="animate-grow-right stagger-2 h-full rounded-full bg-protein transition-[width] duration-500 ease-out"
           style={{ width: `${Math.min(eaten / goal, 1) * 100}%` }}
         />
       </div>
@@ -216,53 +218,62 @@ function ProteinGoal({ totals, goal, onSaveGoal }: { totals: Totals | null; goal
           <GoalControl kind="protein" goal={goal} onSave={onSaveGoal} />
         </div>
         <p className={`py-1 font-semibold tabular-nums ${toGo > 0 ? "text-protein" : "text-ok-ink"}`}>
-          {toGo > 0 ? `${formatGrams(toGo)} to go` : "Goal reached"}
+          {toGo > 0 ? (
+            <>
+              <AnimatedNumber value={toGo} format={formatGrams} /> to go
+            </>
+          ) : (
+            <span key="reached" className="animate-pop inline-block">
+              Goal reached
+            </span>
+          )}
         </p>
       </div>
     </div>
   );
 }
 
+/** Each macro's share of today's calories (not grams: fat has more than twice the calories per gram). */
 function MacroBreakdown({ totals }: { totals: Totals | null }) {
-  const energy = MACROS.map((macro) => (totals ? totals[macro.key] * macro.caloriesPerGram : 0));
+  if (!totals) {
+    return (
+      <div aria-hidden="true" className="mt-4 flex animate-pulse items-center gap-5">
+        <div className="h-[120px] w-[120px] shrink-0 rounded-full border-[16px] border-line-soft" />
+        <div className="flex-1 space-y-3">
+          <div className="h-4 rounded bg-line-soft" />
+          <div className="h-4 rounded bg-line-soft" />
+          <div className="h-4 rounded bg-line-soft" />
+        </div>
+      </div>
+    );
+  }
+
+  const energy = MACROS.map((macro) => totals[macro.key] * macro.caloriesPerGram);
   const energyTotal = energy.reduce((sum, value) => sum + value, 0);
+  const macros = Object.fromEntries(
+    MACROS.map((macro, index) => [
+      macro.key,
+      {
+        grams: totals[macro.key],
+        calories: energy[index],
+        percent: energyTotal > 0 ? Math.round((energy[index] / energyTotal) * 100) : 0,
+      },
+    ]),
+  ) as Record<Macro, MacroShare>;
 
   return (
     <>
-      {/* Each macro's share of calories, not grams: fat has more than twice the calories per gram. */}
-      <div aria-hidden="true" className="mt-4 flex h-3 gap-0.5 overflow-hidden rounded-full bg-line-soft">
-        {energyTotal > 0 &&
-          MACROS.map((macro, index) => (
-            <div
-              key={macro.key}
-              className={`${macro.dot} transition-[flex-grow] duration-500 ease-out`}
-              style={{ flexGrow: energy[index] }}
-            />
-          ))}
-      </div>
+      <MacroDonut
+        compact
+        macros={macros}
+        centerValue={totals.calories}
+        centerLabel="cal today"
+        caption="Today's macros"
+        gramsHeader="Eaten"
+      />
       <p className="mt-2 text-xs text-muted">
         {energyTotal > 0 ? "Share of today’s calories" : "Your protein, carbs and fat split appears as you log food."}
       </p>
-
-      {/* Three columns on phones to keep the summary short; label-style rows from md up. */}
-      <dl className="mt-3 grid grid-cols-3 gap-3 md:mt-2 md:block">
-        {MACROS.map((macro, index) => (
-          <div
-            key={macro.key}
-            className="flex flex-wrap items-baseline gap-x-2 md:flex-nowrap md:items-center md:gap-3 md:border-b md:border-line-soft md:py-2 md:last:border-b-0"
-          >
-            <dt className="flex w-full items-center gap-2 text-sm md:w-auto md:flex-1">
-              <span className={`h-2.5 w-2.5 rounded-full ${macro.dot}`} aria-hidden="true" />
-              {macro.label}
-            </dt>
-            <dd className="font-semibold tabular-nums">{totals ? formatGrams(totals[macro.key]) : "–"}</dd>
-            <dd className="text-sm text-muted tabular-nums md:w-11 md:text-right">
-              {energyTotal > 0 ? `${Math.round((energy[index] / energyTotal) * 100)}%` : "–"}
-              <span className="sr-only"> of calories</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
     </>
   );
 }
@@ -272,7 +283,7 @@ export default function DailySummary({ totals, goals, onSaveGoal }: Props) {
   return (
     <section
       aria-labelledby="summary-heading"
-      className="grid rounded-2xl border border-line bg-surface md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+      className="animate-fade-up grid rounded-2xl border border-line bg-surface md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
     >
       <div className="p-4 sm:p-6">
         <h2

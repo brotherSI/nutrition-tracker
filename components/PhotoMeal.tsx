@@ -162,7 +162,7 @@ export default function PhotoMeal({ mealLabel, onAddItems }: Props) {
 
       {photo && previewUrl && (
         <div>
-          <div className="relative overflow-hidden rounded-xl border border-line bg-paper">
+          <div className="animate-expand relative overflow-hidden rounded-xl border border-line bg-paper">
             {/* A local blob preview, which next/image can't optimise. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={previewUrl} alt="Your meal photo" className="max-h-72 w-full object-contain" />
