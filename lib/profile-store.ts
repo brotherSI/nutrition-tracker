@@ -1,9 +1,9 @@
 import { isUserProfile, type SavedProfile, type UserProfile } from "./profile";
 import { recalculateTargets } from "./targets";
 
-// The one place the profile is stored. Today it's the browser's localStorage;
-// to move it to a server, write another ProfileStorage (e.g. fetch calls to
-// /api/profile) and assign it to `storage` below. Everything else, including
+// The one place the profile is stored. Today it's the browser's localStorage,
+// per account; to move it to a server, write another ProfileStorage (e.g. fetch
+// calls to /api/profile) and pass it to setProfileStorage. Everything else, including
 // the page, goes through the async functions at the bottom and won't change.
 
 export interface ProfileStorage {
@@ -16,20 +16,40 @@ export interface ProfileStorage {
 /** Versioned, so a future change to UserProfile can migrate old data instead of misreading it. */
 const STORAGE_KEY = "nutrition-profile:v1";
 
-export const localProfileStorage: ProfileStorage = {
+/**
+ * localStorage, one key per account so people sharing a browser don't see each
+ * other's profile. `ownsLegacy` is true for the first account, which claimed the
+ * data from before accounts: it falls back to the old shared key until its first
+ * save. The old key is never deleted.
+ */
+export function localProfileStorage(userId: number, ownsLegacy = false): ProfileStorage {
+  const key = `${STORAGE_KEY}:user-${userId}`;
+  return {
+    async read() {
+      const raw = localStorage.getItem(key) ?? (ownsLegacy ? localStorage.getItem(STORAGE_KEY) : null);
+      return raw === null ? null : JSON.parse(raw);
+    },
+    async write(profile) {
+      localStorage.setItem(key, JSON.stringify(profile));
+    },
+    async remove() {
+      localStorage.removeItem(key);
+    },
+  };
+}
+
+/** Nothing is stored until the page says whose profile it is (setProfileStorage). */
+const noStorage: ProfileStorage = {
   async read() {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw === null ? null : JSON.parse(raw);
+    return null;
   },
-  async write(profile) {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+  async write() {
+    throw new Error("Profile storage isn't set up.");
   },
-  async remove() {
-    localStorage.removeItem(STORAGE_KEY);
-  },
+  async remove() {},
 };
 
-let storage: ProfileStorage = localProfileStorage;
+let storage: ProfileStorage = noStorage;
 
 /** Swaps the storage backend (an API client later, or a fake in tests). */
 export function setProfileStorage(next: ProfileStorage) {

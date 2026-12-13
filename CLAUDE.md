@@ -1,6 +1,6 @@
 # Nutrition Tracker
 
-A web app for logging what you eat today, with a Trends page for looking back. There's no login. A sticky header shows the app name, the date and a Today / Trends switch. On Today, a summary panel shows calories and protein against daily goals plus a macro donut, and the log groups food by meal. Trends shows a week, month or year: average calories and protein, days within goal, column charts against the goal line, the macro split as a donut, a food log (each logged day expands to the foods eaten, grouped by meal, and "Edit day" moves, removes or adds food with the same three add tabs as Today; a date picker opens any day up to today, even one with nothing logged; in the year view each month opens that month) and a table of the numbers. Clicking a chart column opens that day, or that month from the year view. Profile walks through a five-step form (basics, body stats, activity, goal, results) and works out daily calorie, macro and water targets; it’s saved in the browser’s localStorage, and "Start tracking" copies the calorie and protein targets into the daily goals. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
+A web app for logging what you eat today, with a Trends page for looking back. People sign up with an email and password before using it (`/signup`, `/login`); each account sees only its own log, goals and streak. A sticky header shows the app name, the date and a Today / Trends switch. On Today, a summary panel shows calories and protein against daily goals plus a macro donut, and the log groups food by meal. Trends shows a week, month or year: average calories and protein, days within goal, column charts against the goal line, the macro split as a donut, a food log (each logged day expands to the foods eaten, grouped by meal, and "Edit day" moves, removes or adds food with the same three add tabs as Today; a date picker opens any day up to today, even one with nothing logged; in the year view each month opens that month) and a table of the numbers. Clicking a chart column opens that day, or that month from the year view. Profile walks through a five-step form (basics, body stats, activity, goal, results) and works out daily calorie, macro and water targets; it’s saved in the browser’s localStorage (per account), and "Start tracking" copies the calorie and protein targets into the daily goals. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
 
 There are three ways to add food, shown as tabs. Each adds to the meal picked above the tabs (Breakfast, Lunch, Dinner or Snack), which defaults to a guess from the time of day:
 
@@ -47,13 +47,21 @@ app/
   api/goal/route.ts      GET and PUT the daily calorie and protein goals
   api/summary/route.ts   GET week, month or year totals and averages for analytics
   api/streaks/route.ts   GET the current and best logging streak
+  api/auth/signup/route.ts  POST: create an account and sign it in
+  api/auth/login/route.ts   POST: sign in (with a per-email brake on wrong passwords)
+  api/auth/logout/route.ts  POST: end this session
+  login/page.tsx         Sign in (redirects home if already signed in; honours ?next=)
+  signup/page.tsx        Sign up; new accounts go on to Profile
   api/ai/text/route.ts   POST a meal description, get a Gemini estimate
   api/ai/image/route.ts  POST a meal photo, get a Gemini estimate
 components/
   NutritionTracker.tsx   Page state: entries, goals, meal, errors, toasts; saves and reloads
   AppHeader.tsx          Sticky bar: logo, app name, date, Today/Trends/Profile nav, theme toggle, streak, thin goal-progress strip
   Trends.tsx             Trends page: period switch and stepping, stat tiles, charts, macro split, table
-  ProfileGoals.tsx       Profile page state: load/save the profile, wizard or results, Start tracking
+  ProfileGoals.tsx       Profile page state: load/save the profile, wizard or results, Start tracking, Account panel
+  AuthForm.tsx           Sign in / sign up form: email, password with Show, inline errors
+  AccountPanel.tsx       "Signed in as …" and Sign out, at the foot of Profile
+  SessionWatcher.tsx     In the root layout: a 401 from any app API call sends the user to /login?next=…
   ProfileWizard.tsx      Stepper with progress bar (below md a full-width step pill like the header tabs) and the four form steps, inline validation
   ProfileResults.tsx     Targets dashboard: calories, macros, water, weekly change, goal date, tips
   MacroDonut.tsx         Macro share donut with a table (Today's macros in compact form, Trends macro split, Profile targets); sizes to its container, reshapes smoothly on change
@@ -80,7 +88,9 @@ components/
   useAiLookup.ts         Hook for one lookup at a time: loading, result, error, cancel
 lib/
   foods.ts               The built-in food list and findFood()
-  db.ts                  libSQL connection (file or Turso), schema, migration, async queries (server only)
+  db.ts                  libSQL connection (file or Turso), schema, migration, async queries scoped by user (server only)
+  auth.ts                scrypt password hashing, session cookie, getCurrentUser, requireApiUser (server only)
+  require-user.ts        requireUser(path) for pages (redirects to /login), safeNext for ?next= (server only)
   gemini.ts              Gemini client, prompt, schema, output checks, errors (server only)
   ai-client.ts           Browser helpers for the AI routes, plus photo resizing
   nutrition.ts           Client-safe helpers: totals, number formats, macros, goal status, mealForNow
@@ -92,7 +102,7 @@ lib/
   targets.ts             BMR, TDEE, calorie target and floor, macros, water, BMI, recalculateTargets (pure)
   units.ts               kg/lb and cm/ft+in conversions (pure)
   profile-form.ts        Form draft, unit switching, per-step validation, draft to profile
-  profile-store.ts       Profile storage service (localStorage now; swap the ProfileStorage for an API)
+  profile-store.ts       Profile storage service (per-account localStorage now; swap the ProfileStorage for an API)
   *.test.ts              Unit tests, run with npm test
 data/                    Local SQLite database (created at runtime, ignored by git)
 docs/                    Decision logs, named YYYY-MM-DD-topic.md
@@ -104,6 +114,9 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 | Route | Body or query | Success | Errors |
 | --- | --- | --- | --- |
+| `POST /api/auth/signup` | `{ email, password }` (8 to 200 characters) | 201 `{ user: { email } }`, sets the session cookie | 400 invalid email or password, 409 email taken |
+| `POST /api/auth/login` | `{ email, password }` | 200 `{ user: { email } }`, sets the session cookie | 400 missing fields, 401 wrong email or password, 429 after 10 wrong tries in 15 minutes |
+| `POST /api/auth/logout` | none | 204, clears the cookie | none |
 | `GET /api/log` | `?date=YYYY-MM-DD` | 200 `{ entries }`, newest first | 400 invalid date |
 | `POST /api/log` (quick add) | `{ date, meal?, foodId }` | 201 `{ entry }` | 400 invalid input, 404 unknown food |
 | `POST /api/log` (AI items) | `{ date, meal?, source: "ai-text" \| "ai-photo", items: [...] }` | 201 `{ entries }` | 400 invalid input |
@@ -115,6 +128,8 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 | `GET /api/streaks` | `?date=YYYY-MM-DD` (the browser's today) | 200 `{ current, best, today }` | 400 invalid date |
 | `POST /api/ai/text` | JSON `{ description }`, up to 500 characters | 200 estimate | 400 invalid input |
 | `POST /api/ai/image` | multipart form: `image` file, optional `description` note | 200 estimate | 400 invalid input, 413 over 5 MB, 415 not JPEG/PNG/WebP/HEIC/HEIF |
+
+**Every route except `/api/auth/*` needs a signed-in session** and answers 401 `{ error }` without one, including the AI routes (so the Gemini key can't be used anonymously). Data routes only ever read or change the signed-in user's rows: another user's entry id gives 404.
 
 `meal` is one of `breakfast`, `lunch`, `dinner`, `snack`, and defaults to `snack`. Every entry returned includes its `meal`.
 
@@ -128,10 +143,12 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 ## Database
 
-- `log_entries`: one row per serving, with `date`, `food_id`, `meal`, a snapshot of name, serving and nutrition, and `created_at`.
-- `settings`: key/value rows; `calorie_goal` and `protein_goal` hold the current goals.
-- `day_goals`: the goals that applied on each date, so analytics judge past days by the goal of the time. Logging food records the day's goals if not yet recorded; changing a goal (the client sends `date`) overwrites that day's record. Setup backfills logged days that have none with the current goals.
-- `getDb()` adds the `meal` column to older databases (old rows become snacks). The cached connection's global key carries a schema version (`calorieDbV4`); bump it when the schema changes so a running dev server re-runs setup.
+- `users`: `email` (unique, stored trimmed and lower-case), `password_hash` (`scrypt$salt$key`), and the current `calorie_goal`/`protein_goal` (NULL means the default).
+- `sessions`: the SHA-256 hash of each session token (never the token), `user_id` and `expires_at` (30 days). The token lives in an httpOnly, SameSite=Lax `session` cookie, Secure in production. Signing in clears that user's expired sessions.
+- `log_entries`: one row per serving, with `user_id`, `date`, `food_id`, `meal`, a snapshot of name, serving and nutrition, and `created_at`.
+- `user_day_goals`: per user and date, the goals that applied that day, so analytics judge past days by the goal of the time. Logging food records the day's goals if not yet recorded; changing a goal (the client sends `date`) overwrites that day's record. Setup backfills logged days that have none with the current goals.
+- **From before accounts:** `settings` (the old goals) and `day_goals` (the old goal history) are kept, never dropped. The first account to sign up claims them, and every entry with no `user_id`, in the same transaction as creating it (`createUser`). Setup also gives any later ownerless entry (from an older deployment still running) to the first account. Later accounts start empty.
+- `getDb()` only ever adds: it adds the `meal` column (old rows become snacks) and the `user_id` column to older databases. The cached connection's global key carries a schema version (`calorieDbV5`); bump it when the schema changes so a running dev server re-runs setup.
 
 ## Design system
 
@@ -146,7 +163,8 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 ## Conventions
 
-- **Server-only modules.** `lib/db.ts` and `lib/gemini.ts` must never be imported from a client component. Client code uses `lib/ai-client.ts`, `lib/nutrition.ts`, `lib/dates.ts`, `lib/summary.ts` and `lib/types.ts`.
+- **Every page and data route checks the session.** Pages call `requireUser(path)` from `lib/require-user.ts` (a redirect to `/login?next=path`); API routes start with `const user = await requireApiUser(); if (user instanceof NextResponse) return user;` and pass `user.id` to every `lib/db.ts` query. There's no proxy/middleware: the check sits next to the data. A new route or query must do the same.
+- **Server-only modules.** `lib/db.ts`, `lib/auth.ts`, `lib/require-user.ts` and `lib/gemini.ts` must never be imported from a client component. Client code uses `lib/ai-client.ts`, `lib/nutrition.ts`, `lib/dates.ts`, `lib/summary.ts` and `lib/types.ts`.
 - **Log entries are snapshots.** Each row copies the name, serving and nutrition values, so editing `lib/foods.ts` doesn't change past entries.
 - **AI entries are marked by `food_id`.** They store `ai-text` or `ai-photo` there instead of a food ID, and `FoodLog` shows the "AI estimate" badge for any `food_id` starting with `ai-`.
 - **The client sends the date and meal.** "Today" is the browser's local date, so `localToday()` in `lib/dates.ts` decides when a new day starts, on Today and on Trends. The meal is re-guessed with `mealForNow()` on first load and when the day changes.
@@ -159,7 +177,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 - **Take photo depends on the device.** On touch devices it opens the native camera through a file input with `capture="environment"`. Elsewhere it opens `CameraCapture`, whose `getUserMedia` needs a secure origin (`localhost` or HTTPS); without it, it falls back to the capture input. Upload has no `capture`, so phones offer the library too.
 - **Photos are resized in the browser.** `prepareImage()` shrinks photos larger than 1,600 px on the longest side to JPEG at 85% quality. Small JPEG, PNG and WebP files are sent unchanged; files the browser can't decode are sent as they are and checked by the server.
 - **Gemini is slow.** Calls usually take 10 to 30 seconds and sometimes up to a minute, so lookups show a spinner with a Cancel button.
-- **The profile lives in the browser.** `lib/profile-store.ts` saves it under `localStorage["nutrition-profile:v1"]`, metric only (imperial is just for display and input). Targets are recalculated on every load, so they never go stale; `updateWeight()` saves a new weigh-in and recalculates. Under-18s get advice to see a doctor or dietitian instead of targets, and `calculateTargets` throws for them. "Start tracking" is the only place the profile touches the database: it PUTs the calorie and protein targets to `/api/goal`.
+- **The profile lives in the browser.** `lib/profile-store.ts` saves it under `localStorage["nutrition-profile:v1:user-<id>"]`, one per account (the page passes the user to `setProfileStorage(localProfileStorage(id, ownsLegacy))`; the first account falls back to the old `nutrition-profile:v1` key until it saves, and the old key is never deleted), metric only (imperial is just for display and input). Targets are recalculated on every load, so they never go stale; `updateWeight()` saves a new weigh-in and recalculates. Under-18s get advice to see a doctor or dietitian instead of targets, and `calculateTargets` throws for them. "Start tracking" is the only place the profile touches the database: it PUTs the calorie and protein targets to `/api/goal`.
 - **Pure maths stays importable by Node.** `lib/targets.ts` and `lib/units.ts` have no runtime imports (only `import type`), so `node --test` runs their tests without a build step; tests import them with a `.ts` extension (`allowImportingTsExtensions` in `tsconfig.json`).
 - **Messages use curly apostrophes.** UI text uses ’ (as `&rsquo;` in JSX or ’ in strings), so tests should match it with a pattern like `Couldn.t`.
 
@@ -173,6 +191,7 @@ AGENTS.md                Generated and re-added by `next dev`; not hand-written
 
 - **Vercel deployment.** Storage is ready for Vercel through Turso. Still to do: add a preview database so preview deploys don't write to production data.
 - **Past days.** Done: Trends opens, edits and adds to any past day. Adding food to a day with no goal record saves the current goals for it, as on Today.
-- **User preferences.** Macro targets, units (kcal/kJ, metric/imperial), default meal times, and accounts once it's multi-user.
+- **Accounts.** Done: email and password sign-up and sign-in. Still to do: password reset by email (needs an email provider), changing email or password, deleting an account, and a shared rate limit (the login brake is in memory, per server instance).
+- **User preferences.** Macro targets, units (kcal/kJ, metric/imperial), default meal times.
 - **Barcode scanning.** Scan packaged food with the camera and look it up in an open food database.
 - Also pending: edit AI items before adding, serving amounts on logged entries, custom foods, and more automated tests (only the profile maths is covered). The profile could also move to the database and feed Trends a weight history.

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
 import { isValidDate } from "@/lib/dates";
 import { addEntries, addEntry, listEntries } from "@/lib/db";
 import { findFood } from "@/lib/foods";
@@ -21,11 +22,13 @@ function parseItems(value: unknown): NutritionItem[] | null {
 }
 
 export async function GET(request: NextRequest) {
+  const user = await requireApiUser();
+  if (user instanceof NextResponse) return user;
   const date = request.nextUrl.searchParams.get("date");
   if (!isValidDate(date)) {
     return NextResponse.json({ error: "date must be a valid YYYY-MM-DD date" }, { status: 400 });
   }
-  return NextResponse.json({ entries: await listEntries(date) });
+  return NextResponse.json({ entries: await listEntries(user.id, date) });
 }
 
 /**
@@ -34,6 +37,8 @@ export async function GET(request: NextRequest) {
  * - { date, meal, source, items } adds AI-estimated items the user confirmed.
  */
 export async function POST(request: NextRequest) {
+  const user = await requireApiUser();
+  if (user instanceof NextResponse) return user;
   const body: unknown = await request.json().catch(() => null);
   const { foodId, date, source, items, meal = "snack" } = (body ?? {}) as Record<string, unknown>;
 
@@ -55,7 +60,7 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    return NextResponse.json({ entries: await addEntries(date, meal as Meal, source as AiSource, parsed) }, { status: 201 });
+    return NextResponse.json({ entries: await addEntries(user.id, date, meal as Meal, source as AiSource, parsed) }, { status: 201 });
   }
 
   if (typeof foodId !== "string") {
@@ -67,5 +72,5 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Food not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ entry: await addEntry(date, meal as Meal, food) }, { status: 201 });
+  return NextResponse.json({ entry: await addEntry(user.id, date, meal as Meal, food) }, { status: 201 });
 }

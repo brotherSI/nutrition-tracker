@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
 import { estimateErrorResponse, estimateFromImage } from "@/lib/gemini";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -6,6 +7,8 @@ const MAX_NOTE_LENGTH = 500;
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 
 export async function POST(request: NextRequest) {
+  const user = await requireApiUser();
+  if (user instanceof NextResponse) return user;
   const form = await request.formData().catch(() => null);
   if (!form) {
     return NextResponse.json({ error: "Send the photo as multipart/form-data" }, { status: 400 });

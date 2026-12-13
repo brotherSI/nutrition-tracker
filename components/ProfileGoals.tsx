@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import AccountPanel from "@/components/AccountPanel";
 import AppHeader from "@/components/AppHeader";
 import ErrorNotice from "@/components/ErrorNotice";
 import ProfileResults from "@/components/ProfileResults";
@@ -10,7 +11,7 @@ import Toast, { type ToastMessage } from "@/components/Toast";
 import { localToday } from "@/lib/dates";
 import type { SavedProfile, UserProfile } from "@/lib/profile";
 import { EMPTY_DRAFT, draftFromProfile, formatWeight, type Draft } from "@/lib/profile-form";
-import { loadProfile, saveProfile, updateWeight } from "@/lib/profile-store";
+import { loadProfile, localProfileStorage, saveProfile, setProfileStorage, updateWeight } from "@/lib/profile-store";
 import { recalculateTargets } from "@/lib/targets";
 import { GOAL_LIMITS } from "@/lib/types";
 
@@ -18,11 +19,19 @@ type View = { kind: "loading" } | { kind: "wizard"; draft: Draft; key: number } 
 
 const clamp = (value: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, Math.round(value)));
 
+type Props = {
+  userId: number;
+  email: string;
+  /** True for the first account, which keeps the profile saved before accounts existed. */
+  ownsLegacyProfile: boolean;
+};
+
 /**
  * Profile & Goals: a first visit walks through the form; later visits open on
- * the results, with "Edit profile" to go back into the form.
+ * the results, with "Edit profile" to go back into the form. The account
+ * (email, sign out) sits underneath.
  */
-export default function ProfileGoals() {
+export default function ProfileGoals({ userId, email, ownsLegacyProfile }: Props) {
   const router = useRouter();
   const [view, setView] = useState<View>({ kind: "loading" });
   const [saved, setSaved] = useState<SavedProfile | null>(null);
@@ -33,11 +42,12 @@ export default function ProfileGoals() {
   const dismissToast = useCallback(() => setToast(null), []);
 
   useEffect(() => {
+    setProfileStorage(localProfileStorage(userId, ownsLegacyProfile));
     loadProfile().then((profile) => {
       setSaved(profile);
       setView(profile ? { kind: "results" } : { kind: "wizard", draft: EMPTY_DRAFT, key: 0 });
     });
-  }, []);
+  }, [userId, ownsLegacyProfile]);
 
   function showResults() {
     setView({ kind: "results" });
@@ -129,7 +139,7 @@ export default function ProfileGoals() {
               <div className="mx-auto mb-6 max-w-2xl">
                 <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Profile &amp; goals</h1>
                 <p className="mt-1 text-muted">
-                  Answer a few questions and we’ll work out your daily calories, macros and water. Saved on this device only.
+                  Answer a few questions and we’ll work out your daily calories, macros and water. Saved on this device only, for this account.
                 </p>
               </div>
             )}
@@ -154,6 +164,10 @@ export default function ProfileGoals() {
               onUpdateWeight={changeWeight}
             />
           </>
+        )}
+
+        {view.kind !== "loading" && (
+          <AccountPanel email={email} className={view.kind === "wizard" ? "max-w-2xl" : "max-w-4xl"} />
         )}
       </main>
 

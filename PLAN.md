@@ -2,7 +2,7 @@
 
 ## What We Built
 
-A single-page nutrition tracker with no login, built on Next.js 16, React 19, Tailwind CSS 4 and SQLite (Node's built-in `node:sqlite`).
+A nutrition tracker (email and password accounts since 2026-12-10), built on Next.js 16, React 19, Tailwind CSS 4 and SQLite (Node's built-in `node:sqlite`).
 
 - **Three ways to add food:**
   - Quick add from 24 common foods
@@ -47,7 +47,7 @@ From the design polish loop on 2026-11-07 (details in `docs/2026-11-07-design-po
 
 1. **Deploy to Vercel.** Move storage from local SQLite to a hosted database behind the same `lib/db.ts` functions, and configure `GEMINI_API_KEY`.
 2. **Past days.** Open any day from a Trends chart to see and edit its full log.
-3. **User preferences.** Macro targets, kcal/kJ and metric/imperial units, meal times, and accounts.
+3. **User preferences.** Macro targets, kcal/kJ and metric/imperial units, meal times. (Accounts: done 2026-12-10; password reset still to do.)
 4. **Barcode scanning.** Look up packaged foods with the phone camera.
 5. **Smaller items:**
    - Edit AI estimates before adding

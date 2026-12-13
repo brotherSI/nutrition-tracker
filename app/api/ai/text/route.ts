@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
 import { estimateErrorResponse, estimateFromText } from "@/lib/gemini";
 
 const MAX_DESCRIPTION_LENGTH = 500;
 
 export async function POST(request: NextRequest) {
+  const user = await requireApiUser();
+  if (user instanceof NextResponse) return user;
   const body: unknown = await request.json().catch(() => null);
   const { description } = (body ?? {}) as { description?: unknown };
 

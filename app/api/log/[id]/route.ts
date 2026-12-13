@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireApiUser } from "@/lib/auth";
 import { isValidDate } from "@/lib/dates";
 import { deleteEntry, moveEntry, restoreEntry } from "@/lib/db";
 import { findFood } from "@/lib/foods";
@@ -18,6 +19,8 @@ async function parseId(context: Context): Promise<number | null> {
  * protein, carbs, fat }, checked like any new entry.
  */
 export async function PUT(request: NextRequest, context: Context) {
+  const user = await requireApiUser();
+  if (user instanceof NextResponse) return user;
   const id = await parseId(context);
   if (id === null) {
     return NextResponse.json({ error: "id must be a positive integer" }, { status: 400 });
@@ -33,7 +36,7 @@ export async function PUT(request: NextRequest, context: Context) {
       { status: 400 },
     );
   }
-  const entry = await restoreEntry({ id, date, meal: meal as Meal, foodId: foodId as string, ...item });
+  const entry = await restoreEntry(user.id, { id, date, meal: meal as Meal, foodId: foodId as string, ...item });
   if (!entry) {
     return NextResponse.json({ error: "That entry is already in your log." }, { status: 409 });
   }
@@ -42,6 +45,8 @@ export async function PUT(request: NextRequest, context: Context) {
 
 /** Moves an entry to another meal: body { meal }. */
 export async function PATCH(request: NextRequest, context: Context) {
+  const user = await requireApiUser();
+  if (user instanceof NextResponse) return user;
   const id = await parseId(context);
   if (id === null) {
     return NextResponse.json({ error: "id must be a positive integer" }, { status: 400 });
@@ -51,7 +56,7 @@ export async function PATCH(request: NextRequest, context: Context) {
   if (!MEALS.includes(meal as Meal)) {
     return NextResponse.json({ error: `meal must be one of: ${MEALS.join(", ")}` }, { status: 400 });
   }
-  const entry = await moveEntry(id, meal as Meal);
+  const entry = await moveEntry(user.id, id, meal as Meal);
   if (!entry) {
     return NextResponse.json({ error: "Entry not found" }, { status: 404 });
   }
@@ -59,11 +64,13 @@ export async function PATCH(request: NextRequest, context: Context) {
 }
 
 export async function DELETE(_request: NextRequest, context: Context) {
+  const user = await requireApiUser();
+  if (user instanceof NextResponse) return user;
   const id = await parseId(context);
   if (id === null) {
     return NextResponse.json({ error: "id must be a positive integer" }, { status: 400 });
   }
-  if (!(await deleteEntry(id))) {
+  if (!(await deleteEntry(user.id, id))) {
     return NextResponse.json({ error: "Entry not found" }, { status: 404 });
   }
   return new NextResponse(null, { status: 204 });
