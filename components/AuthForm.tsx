@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
+import AuthBackground from "@/components/AuthBackground";
 import ErrorNotice from "@/components/ErrorNotice";
 import { LogoMark } from "@/components/icons";
 import ThemeToggle from "@/components/ThemeToggle";
@@ -18,7 +19,7 @@ const COPY: Record<Mode, { title: string; intro: string; submit: string; busy: s
     switchLink: "Sign in",
   },
   login: {
-    title: "Welcome back",
+    title: "Welcome",
     intro: "Sign in to see today’s log, your trends and your streak.",
     submit: "Sign in",
     busy: "Signing in…",
@@ -85,7 +86,8 @@ export default function AuthForm({ mode, next }: { mode: Mode; next: string }) {
     "w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-base placeholder:text-faint focus:border-basil aria-[invalid=true]:border-over";
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative isolate flex min-h-dvh flex-col overflow-hidden">
+      <AuthBackground />
       <header className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:h-16 sm:px-6">
         <span className="flex items-center gap-2.5">
           <LogoMark className="h-8 w-8 text-basil" />
@@ -95,8 +97,12 @@ export default function AuthForm({ mode, next }: { mode: Mode; next: string }) {
       </header>
 
       <main className="flex flex-1 items-start justify-center px-4 pt-8 pb-16 sm:items-center sm:pt-0">
-        <div className="animate-fade-up w-full max-w-md rounded-2xl border border-line bg-surface p-5 sm:p-8">
-          <h1 className="border-b-[6px] border-ink pb-2 font-display text-3xl font-extrabold tracking-tight">
+        <div className="animate-fade-up w-full max-w-md rounded-2xl border border-line bg-surface p-5 shadow-xl shadow-ink/5 sm:p-8">
+          <h1
+            className={`border-b-[6px] border-ink pb-2 font-display text-3xl font-extrabold tracking-tight ${
+              mode === "login" ? "text-center" : ""
+            }`}
+          >
             {copy.title}
           </h1>
           <p className="mt-3 text-muted">{copy.intro}</p>
