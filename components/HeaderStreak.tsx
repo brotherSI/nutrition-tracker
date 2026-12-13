@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FlameIcon } from "@/components/icons";
 import StreakBadge from "@/components/StreakBadge";
 import { localToday } from "@/lib/dates";
 import type { Streak } from "@/lib/types";
@@ -15,7 +16,8 @@ type Props = {
 /**
  * The streak badge in the header. Today passes its streak in, so it updates
  * as food is logged; other pages load it here, again when the tab comes back
- * into view. It's extra: if it fails to load, nothing shows.
+ * into view. Until it arrives (or if it fails to load) a quiet placeholder
+ * pill holds its place.
  */
 export default function HeaderStreak({ streak, refreshKey = 0 }: Props) {
   const [loaded, setLoaded] = useState<Streak | null>(null);
@@ -43,5 +45,18 @@ export default function HeaderStreak({ streak, refreshKey = 0 }: Props) {
   }, [ownsData, refreshKey]);
 
   const shown = ownsData ? loaded : streak;
-  return shown ? <StreakBadge streak={shown} /> : null;
+  return shown ? <StreakBadge streak={shown} /> : <StreakPlaceholder />;
+}
+
+/** Same size as the badge, so the header doesn't shift when the streak arrives. */
+function StreakPlaceholder() {
+  return (
+    <p
+      aria-hidden="true"
+      className="flex shrink-0 items-center gap-1 rounded-full border border-line py-1 pr-2.5 pl-2 font-display text-sm font-bold text-faint"
+    >
+      <FlameIcon className="h-4 w-4" />
+      <span className="leading-none">–</span>
+    </p>
+  );
 }
