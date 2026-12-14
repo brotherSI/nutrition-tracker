@@ -59,10 +59,10 @@ export default function AppHeader({ active, date = null, calories = null, goal =
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex h-14 items-center justify-between gap-3 sm:h-16">
           <Link href="/" className="group flex min-w-0 items-center gap-2.5 rounded-lg">
-            <LogoMark className="h-8 w-8 shrink-0 text-basil transition-transform duration-300 group-hover:-rotate-12" />
+            <LogoMark className="h-9 w-9 shrink-0 text-ink transition-transform duration-300 group-hover:-rotate-12" />
             <span className="min-w-0 leading-tight">
               <span className="block truncate font-display text-base font-bold tracking-tight sm:text-xl">
-                Nutrition Tracker
+                ChowCheck
               </span>
               {date && (
                 <time dateTime={date} className="block truncate text-xs font-medium text-muted lg:hidden">

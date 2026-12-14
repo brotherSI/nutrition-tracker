@@ -1,4 +1,4 @@
-# Nutrition Tracker
+# ChowCheck
 
 A web app for logging what you eat today, with a Trends page for looking back. People sign up with an email and password before using it (`/signup`, `/login`); each account sees only its own log, goals and streak. A sticky header shows the app name, the date and a Today / Trends switch. On Today, a summary panel shows calories and protein against daily goals plus a macro donut, and the log groups food by meal. Trends shows a week, month or year: average calories and protein, days within goal, column charts against the goal line, the macro split as a donut, a food log (each logged day expands to the foods eaten, grouped by meal, and "Edit day" moves, removes or adds food with the same three add tabs as Today; a date picker opens any day up to today, even one with nothing logged; in the year view each month opens that month) and a table of the numbers. Clicking a chart column opens that day, or that month from the year view. Profile walks through a five-step form (basics, body stats, activity, goal, results) and works out daily calorie, macro and water targets; it’s saved in the browser’s localStorage (per account), and "Start tracking" copies the calorie and protein targets into the daily goals. Everything is stored in SQLite: a local file in development, a hosted Turso database in production.
 
@@ -42,6 +42,7 @@ app/
   trends/page.tsx        Trends: renders Trends
   profile/page.tsx       Profile & goals: renders ProfileGoals
   globals.css            Tailwind import, design tokens, focus ring, animations
+  icon.svg, icon.png, apple-icon.png  ChowCheck browser-tab and home-screen icons (Next.js links them itself)
   api/log/route.ts       GET a day's entries; POST a quick-add food or confirmed AI items
   api/log/[id]/route.ts  PATCH an entry's meal; DELETE an entry
   api/goal/route.ts      GET and PUT the daily calorie and protein goals
@@ -84,7 +85,7 @@ components/
   Toast.tsx              Bottom confirmation ("Added Banana to Breakfast.")
   ErrorNotice.tsx        Inline error box
   Spinner.tsx            Loading indicator with a Cancel button
-  icons.tsx              Inline SVG icons and the logo mark
+  icons.tsx              Inline SVG icons and the ChowCheck logo (LogoMark; needle follows the text colour)
   useAiLookup.ts         Hook for one lookup at a time: loading, result, error, cancel
 lib/
   foods.ts               The built-in food list and findFood()

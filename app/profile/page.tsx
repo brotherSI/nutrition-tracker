@@ -4,7 +4,7 @@ import { isFirstUser } from "@/lib/db";
 import { requireUser } from "@/lib/require-user";
 
 export const metadata: Metadata = {
-  title: "Profile & goals · Nutrition Tracker",
+  title: "Profile & goals · ChowCheck",
   description: "Your body stats and goal, and the daily calorie, macro and water targets worked out from them.",
 };
 

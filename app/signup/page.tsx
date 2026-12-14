@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { safeNext } from "@/lib/require-user";
 
 export const metadata: Metadata = {
-  title: "Sign up · Nutrition Tracker",
+  title: "Sign up · ChowCheck",
   description: "Create an account to start logging what you eat.",
 };
 

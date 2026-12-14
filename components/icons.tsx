@@ -18,14 +18,22 @@ function Icon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+/**
+ * The ChowCheck logo: a bowl under a gauge in the three macro colours. The brand
+ * colours are fixed; the needle is currentColor (use text-ink), so it shows up on
+ * both themes. Cropped tighter than the original artwork to read at small sizes.
+ * The browser-tab icons are app/icon.svg, app/icon.png and app/apple-icon.png.
+ */
 export function LogoMark(props: SVGProps<SVGSVGElement>) {
-  // A plate seen from above, with a leaf.
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" {...props}>
-      <circle cx="16" cy="16" r="15" fill="currentColor" />
-      <circle cx="16" cy="16" r="10" fill="none" stroke="#fff" strokeOpacity="0.35" strokeWidth="1.5" />
-      <path d="M11 20c0-6 4-9 10-9 0 6-4 9-10 9Z" fill="#fff" />
-      <path d="M11 20l6-5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    <svg viewBox="14 22 132 132" fill="none" aria-hidden="true" {...props}>
+      <path d="M35 76A45 45 0 0 1 57.1 37.3" stroke="#E07A98" strokeWidth="11" />
+      <path d="M59.5 36A45 45 0 0 1 110.8 43.4" stroke="#8094E0" strokeWidth="11" />
+      <path d="M113 45.5A45 45 0 0 1 125 76" stroke="#C98A4E" strokeWidth="11" />
+      <path d="M80 80 95 50" stroke="currentColor" strokeWidth="6" strokeLinecap="round" />
+      <path d="M18 84H142A62 56 0 0 1 18 84Z" fill="#3DA56B" />
+      <rect x="58" y="138" width="44" height="8" rx="4" fill="#3DA56B" />
+      <circle cx="80" cy="80" r="7" fill="currentColor" />
     </svg>
   );
 }

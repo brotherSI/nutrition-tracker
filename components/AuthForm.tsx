@@ -90,8 +90,8 @@ export default function AuthForm({ mode, next }: { mode: Mode; next: string }) {
       <AuthBackground />
       <header className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:h-16 sm:px-6">
         <span className="flex items-center gap-2.5">
-          <LogoMark className="h-8 w-8 text-basil" />
-          <span className="font-display text-base font-bold tracking-tight sm:text-xl">Nutrition Tracker</span>
+          <LogoMark className="h-9 w-9 text-ink" />
+          <span className="font-display text-base font-bold tracking-tight sm:text-xl">ChowCheck</span>
         </span>
         <ThemeToggle />
       </header>

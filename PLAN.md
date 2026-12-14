@@ -1,4 +1,4 @@
-# Nutrition Tracker plan
+# ChowCheck plan
 
 ## What We Built
 

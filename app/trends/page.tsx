@@ -3,7 +3,7 @@ import Trends from "@/components/Trends";
 import { requireUser } from "@/lib/require-user";
 
 export const metadata: Metadata = {
-  title: "Trends · Nutrition Tracker",
+  title: "Trends · ChowCheck",
   description: "Your calories, protein and macros by week, month and year.",
 };
 
